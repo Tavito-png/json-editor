@@ -4145,9 +4145,11 @@
           icono_url: String(src.servidor?.icono_url ?? "")
         },
         roles: (src.roles || []).map((role) => {
-          const outRole = {
-            nombre: String(role.nombre ?? "")
-          };
+          const outRole = {};
+          if (role.id !== undefined && role.id !== null && String(role.id) !== "") {
+            outRole.id = role.id;
+          }
+          outRole.nombre = String(role.nombre ?? "");
           if (role.renombrar_de && String(role.renombrar_de).trim() !== "") {
             outRole.renombrar_de = String(role.renombrar_de).trim();
           }
@@ -4159,16 +4161,22 @@
             : {};
           return outRole;
         }),
-        categorias: (src.categorias || []).map((cat) => ({
-          nombre: String(cat.nombre ?? ""),
-          permisos: cat.permisos && typeof cat.permisos === "object"
+        categorias: (src.categorias || []).map((cat) => {
+          const outCat = {};
+          if (cat.id !== undefined && cat.id !== null && String(cat.id) !== "") {
+            outCat.id = cat.id;
+          }
+          outCat.nombre = String(cat.nombre ?? "");
+          outCat.permisos = cat.permisos && typeof cat.permisos === "object"
             ? deepClone(cat.permisos)
-            : {},
-          canales: (cat.canales || []).map((ch) => {
+            : {};
+          outCat.canales = (cat.canales || []).map((ch) => {
             const tipo = ch.tipo === "voz" ? "voz" : "texto";
-            const out = {
-              nombre: String(ch.nombre ?? "")
-            };
+            const out = {};
+            if (ch.id !== undefined && ch.id !== null && String(ch.id) !== "") {
+              out.id = ch.id;
+            }
+            out.nombre = String(ch.nombre ?? "");
             if (ch.renombrar_de && String(ch.renombrar_de).trim() !== "") {
               out.renombrar_de = String(ch.renombrar_de).trim();
             }
@@ -4189,8 +4197,9 @@
               out.permisos = cleanedChPerms;
             }
             return out;
-          })
-        })),
+          });
+          return outCat;
+        }),
         eliminar_canales: (src.eliminar_canales || [])
           .map((name) => String(name).trim())
           .filter(Boolean),
@@ -4671,7 +4680,7 @@
         roles: Array.isArray(rawObj.roles)
           ? rawObj.roles.map((r) => {
               const importedRoleName = String(r?.nombre ?? "Nuevo Rol");
-              return {
+              const roleItem = {
                 nombre: importedRoleName,
                 _originalName: importedRoleName, // Rastreo interno (nunca se exporta)
                 renombrar_de: r?.renombrar_de ? String(r.renombrar_de) : "",
@@ -4682,36 +4691,49 @@
                   ? deepClone(r.permisos)
                   : {}
               };
+              if (r?.id !== undefined && r?.id !== null && String(r.id) !== "") {
+                roleItem.id = r.id;
+              }
+              return roleItem;
             })
           : [],
         categorias: Array.isArray(rawObj.categorias)
-          ? rawObj.categorias.map((c) => ({
-              nombre: String(c?.nombre ?? "Categoría"),
-              permisos: c?.permisos && typeof c.permisos === "object"
-                ? deepClone(c.permisos)
-                : {},
-              canales: Array.isArray(c?.canales)
-                ? c.canales.map((ch) => {
-                    const tipo = ch?.tipo === "voz" ? "voz" : "texto";
-                    const importedName = String(ch?.nombre ?? "nuevo-canal");
-                    const item = {
-                      nombre: importedName,
-                      _originalName: importedName, // Rastreo interno (nunca se exporta)
-                      renombrar_de: ch?.renombrar_de ? String(ch.renombrar_de) : "",
-                      tipo,
-                      tema: String(ch?.tema ?? ""),
-                      slowmode: Math.max(0, Number.parseInt(ch?.slowmode, 10) || 0),
-                      nsfw: Boolean(ch?.nsfw),
-                      bitrate: Math.max(8000, Number.parseInt(ch?.bitrate, 10) || 64000),
-                      user_limit: Math.max(0, Number.parseInt(ch?.user_limit, 10) || 0)
-                    };
-                    if (ch?.permisos && typeof ch.permisos === "object") {
-                      item.permisos = deepClone(ch.permisos);
-                    }
-                    return item;
-                  })
-                : []
-            }))
+          ? rawObj.categorias.map((c) => {
+              const catItem = {
+                nombre: String(c?.nombre ?? "Categoría"),
+                permisos: c?.permisos && typeof c.permisos === "object"
+                  ? deepClone(c.permisos)
+                  : {},
+                canales: Array.isArray(c?.canales)
+                  ? c.canales.map((ch) => {
+                      const tipo = ch?.tipo === "voz" ? "voz" : "texto";
+                      const importedName = String(ch?.nombre ?? "nuevo-canal");
+                      const item = {
+                        nombre: importedName,
+                        _originalName: importedName, // Rastreo interno (nunca se exporta)
+                        renombrar_de: ch?.renombrar_de ? String(ch.renombrar_de) : "",
+                        tipo,
+                        tema: String(ch?.tema ?? ""),
+                        slowmode: Math.max(0, Number.parseInt(ch?.slowmode, 10) || 0),
+                        nsfw: Boolean(ch?.nsfw),
+                        bitrate: Math.max(8000, Number.parseInt(ch?.bitrate, 10) || 64000),
+                        user_limit: Math.max(0, Number.parseInt(ch?.user_limit, 10) || 0)
+                      };
+                      if (ch?.id !== undefined && ch?.id !== null && String(ch.id) !== "") {
+                        item.id = ch.id;
+                      }
+                      if (ch?.permisos && typeof ch.permisos === "object") {
+                        item.permisos = deepClone(ch.permisos);
+                      }
+                      return item;
+                    })
+                  : []
+              };
+              if (c?.id !== undefined && c?.id !== null && String(c.id) !== "") {
+                catItem.id = c.id;
+              }
+              return catItem;
+            })
           : [],
         eliminar_canales: Array.isArray(rawObj.eliminar_canales)
           ? rawObj.eliminar_canales.map((n) => String(n)).filter((n) => n.trim() !== "")
