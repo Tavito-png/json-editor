@@ -2729,6 +2729,64 @@
       color: #fff;
       box-shadow: inset 0 0 0 1px rgba(192, 132, 252, 0.35);
     }
+    .mobile-nav-btn.dropzone-ready {
+      background: rgba(244, 63, 94, 0.12);
+      border: 1px dashed rgba(244, 63, 94, 0.45);
+      color: #fda4af;
+    }
+    .mobile-nav-btn.mobile-drop-active {
+      background: rgba(244, 63, 94, 0.28) !important;
+      border: 1.5px dashed rgba(244, 63, 94, 0.9) !important;
+      color: #fff !important;
+      transform: scale(1.06);
+      box-shadow: 0 0 18px rgba(244, 63, 94, 0.38);
+    }
+
+    /* Fantasma flotante para arrastre táctil en móvil */
+    .touch-drag-ghost {
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 400;
+      pointer-events: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      max-width: 240px;
+      padding: 9px 14px;
+      border-radius: 12px;
+      background: rgba(26, 18, 38, 0.92);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(192, 132, 252, 0.55);
+      color: #f8fafc;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.58), 0 0 20px rgba(168, 85, 247, 0.28);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      will-change: transform;
+    }
+    .touch-drag-ghost.over-trash {
+      border-color: rgba(244, 63, 94, 0.85);
+      background: rgba(65, 16, 34, 0.94);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.58), 0 0 22px rgba(244, 63, 94, 0.4);
+    }
+
+    /* Selector rápido de elementos del servidor dentro de "Eliminar" */
+    .quick-trash-picker-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .quick-trash-picker-row .select {
+      flex: 1;
+      min-width: 0;
+      padding: 8px 11px;
+      font-size: 13px;
+    }
     .mobile-nav-badge {
       position: absolute;
       top: 4px;
@@ -4975,7 +5033,7 @@
     /* ==========================================================================
        5B. ZONA DE ELIMINACIÓN POR DRAG & DROP, RESTAURACIÓN Y DESHACER
        ========================================================================== */
-    function dropChannelToTrash(catIdx, chIdx) {
+    function dropChannelToTrash(catIdx, chIdx, keepDrawerOpen = false) {
       const parentCat = state.data.categorias[catIdx];
       const canales = parentCat?.canales;
       if (!canales || !canales[chIdx]) return;
@@ -5014,12 +5072,12 @@
         }
       }
 
-      state.ui.deleteSectionCollapsed = true;
+      if (!keepDrawerOpen) state.ui.deleteSectionCollapsed = true;
       renderAll();
       showToast(`Canal "${deleteName || "sin-nombre"}" marcado para eliminar`, "info");
     }
 
-    function dropCategoryToTrash(catIdx) {
+    function dropCategoryToTrash(catIdx, keepDrawerOpen = false) {
       const cat = state.data.categorias[catIdx];
       if (!cat) return;
 
@@ -5062,7 +5120,7 @@
         }
       }
 
-      state.ui.deleteSectionCollapsed = true;
+      if (!keepDrawerOpen) state.ui.deleteSectionCollapsed = true;
       renderAll();
       showToast(`Categoría "${catLabel || "Sin nombre"}" marcada para eliminar`, "info");
     }
@@ -6754,9 +6812,41 @@
       const manualOpen = state.ui.manualDeleteInputOpen;
       const totalCount = list.length + roleDeleteList.length + localDeletedRoles.length;
 
+      // Construir opciones agrupadas del selector rápido de elementos actuales del servidor
+      const catOptions = state.data.categorias.map((c, idx) =>
+        `<option value="cat:${idx}">${escapeHtml(c.nombre || `Categoría #${idx + 1}`)}</option>`
+      ).join("");
+      const chOptions = state.data.categorias.flatMap((c, catIdx) =>
+        (c.canales || []).map((ch, chIdx) => {
+          const prefix = ch.tipo === "voz" ? "[Voz] " : "# ";
+          return `<option value="ch:${catIdx}:${chIdx}">${prefix}${escapeHtml(ch.nombre || "sin-nombre")} (${escapeHtml(c.nombre || "Categoría")})</option>`;
+        })
+      ).join("");
+      const roleOptions = state.data.roles.map((r, rIdx) =>
+        `<option value="role:${rIdx}">${escapeHtml(r.nombre || `Rol #${rIdx + 1}`)}</option>`
+      ).join("");
+      const hasServerItems = Boolean(catOptions || chOptions || roleOptions);
+
       dock.innerHTML = `
         <!-- Panel desplegable hacia arriba -->
         <div class="trash-dock-drawer ${isDrawerOpen ? "open" : ""}" id="trashDockDrawer">
+          <!-- Selector rápido de elementos del servidor -->
+          <div class="trash-drawer-section-label">
+            ${svgIcon("plus", "icon-sm")}
+            <span>Agregar elemento del servidor a eliminar</span>
+          </div>
+          <div class="quick-trash-picker-row">
+            <select class="select" id="quickTrashSelect" ${hasServerItems ? "" : "disabled"}>
+              <option value="">Selecciona una categoría, canal o rol...</option>
+              ${catOptions ? `<optgroup label="Categorías">${catOptions}</optgroup>` : ""}
+              ${chOptions ? `<optgroup label="Canales">${chOptions}</optgroup>` : ""}
+              ${roleOptions ? `<optgroup label="Roles">${roleOptions}</optgroup>` : ""}
+            </select>
+            <button type="button" class="btn btn-danger btn-sm" id="btnQuickTrashAdd" ${hasServerItems ? "" : "disabled"}>
+              ${svgIcon("trash", "icon-sm")} Agregar
+            </button>
+          </div>
+
           <div class="trash-drawer-section-label">
             ${svgIcon("trash", "icon-sm")}
             <span>Canales marcados en <code>eliminar_canales</code> (${list.length})</span>
@@ -6919,6 +7009,20 @@
         }
       });
 
+      document.getElementById("btnQuickTrashAdd").addEventListener("click", () => {
+        const sel = document.getElementById("quickTrashSelect");
+        const val = sel?.value;
+        if (!val) return;
+        const parts = val.split(":");
+        if (parts[0] === "cat") {
+          dropCategoryToTrash(Number.parseInt(parts[1], 10), true);
+        } else if (parts[0] === "ch") {
+          dropChannelToTrash(Number.parseInt(parts[1], 10), Number.parseInt(parts[2], 10), true);
+        } else if (parts[0] === "role") {
+          dropRoleToTrash(Number.parseInt(parts[1], 10));
+        }
+      });
+
       const addChannelToDeleteList = () => {
         const input = document.getElementById("inputDeleteChannelName");
         const val = input.value.trim();
@@ -6989,7 +7093,14 @@
        ========================================================================== */
     function bindGlobalEvents() {
       // Delegación de eventos en el panel izquierdo (Vista previa de Discord)
+      let suppressNextSidebarClick = false;
       document.getElementById("discordPreview").addEventListener("click", (e) => {
+        if (suppressNextSidebarClick) {
+          suppressNextSidebarClick = false;
+          e.preventDefault();
+          e.stopPropagation();
+          return;
+        }
         // Cambio de pestaña Canales / Roles (con animación fluida)
         const tabBtn = e.target.closest("[data-tab]");
         if (tabBtn) {
@@ -7389,6 +7500,266 @@
           dropRoleToTrash(currentDrag.roleIdx);
         }
       });
+
+      // =====================================================================
+      // ARRASTRE TÁCTIL EN MÓVIL (touchstart / touchmove / touchend, 200ms)
+      // =====================================================================
+      let touchHoldTimer = null;
+      let touchDrag = null; // { type, catIdx, chIdx, roleIdx, sourceEl, ghostEl, startX, startY, active }
+      const mobileDeleteNavBtn = document.querySelector("[data-mobile-tab-btn='eliminar']");
+
+      const cleanupTouchDrag = () => {
+        if (touchHoldTimer) {
+          clearTimeout(touchHoldTimer);
+          touchHoldTimer = null;
+        }
+        if (touchDrag) {
+          touchDrag.sourceEl?.classList.remove("dragging");
+          touchDrag.ghostEl?.remove();
+          touchDrag = null;
+        }
+        clearDropIndicators();
+        resetDockVisual();
+        if (mobileDeleteNavBtn) {
+          mobileDeleteNavBtn.classList.remove("dropzone-ready", "mobile-drop-active");
+        }
+      };
+
+      const positionTouchGhost = (ghostEl, clientX, clientY) => {
+        if (!ghostEl) return;
+        const x = Math.max(8, Math.min(window.innerWidth - 180, clientX - 60));
+        const y = Math.max(8, clientY - 46);
+        ghostEl.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+      };
+
+      sidebarEl.addEventListener("touchstart", (e) => {
+        if (state.ui.selectionMode || e.touches.length !== 1) return;
+        if (e.target.closest(".cat-toggle, .cat-add-btn")) return;
+
+        const chRow = e.target.closest(".channel-row[draggable='true']");
+        const catRow = !chRow ? e.target.closest(".category-row[draggable='true']") : null;
+        const roleRow = (!chRow && !catRow) ? e.target.closest(".role-row[draggable='true']") : null;
+        const sourceEl = chRow || catRow || roleRow;
+        if (!sourceEl) return;
+
+        const touch = e.touches[0];
+        let payload = null;
+        let ghostLabel = "";
+        let ghostIcon = "hash";
+
+        if (chRow) {
+          const catIdx = Number.parseInt(chRow.dataset.catIdx, 10);
+          const chIdx = Number.parseInt(chRow.dataset.chIdx, 10);
+          const ch = state.data.categorias[catIdx]?.canales?.[chIdx];
+          if (!ch) return;
+          payload = { type: "channel", catIdx, chIdx };
+          ghostLabel = ch.nombre || "sin-nombre";
+          ghostIcon = ch.tipo === "voz" ? "volume" : "hash";
+        } else if (catRow) {
+          const catIdx = Number.parseInt(catRow.dataset.catIdx, 10);
+          const cat = state.data.categorias[catIdx];
+          if (!cat) return;
+          payload = { type: "category", catIdx };
+          ghostLabel = cat.nombre || "Categoría";
+          ghostIcon = "chevronDown";
+        } else if (roleRow) {
+          const roleIdx = Number.parseInt(roleRow.dataset.roleIdx, 10);
+          const role = state.data.roles[roleIdx];
+          if (!role) return;
+          payload = { type: "role", roleIdx };
+          ghostLabel = role.nombre || "Rol";
+          ghostIcon = "shield";
+        }
+
+        touchDrag = {
+          ...payload,
+          sourceEl,
+          ghostEl: null,
+          startX: touch.clientX,
+          startY: touch.clientY,
+          lastX: touch.clientX,
+          lastY: touch.clientY,
+          active: false
+        };
+
+        touchHoldTimer = setTimeout(() => {
+          if (!touchDrag) return;
+          touchDrag.active = true;
+          sourceEl.classList.add("dragging");
+          if (navigator.vibrate) {
+            try { navigator.vibrate(15); } catch {}
+          }
+
+          const ghost = document.createElement("div");
+          ghost.className = "touch-drag-ghost";
+          ghost.innerHTML = `${svgIcon(ghostIcon)}<span>${escapeHtml(ghostLabel)}</span>`;
+          document.body.appendChild(ghost);
+          positionTouchGhost(ghost, touchDrag.lastX, touchDrag.lastY);
+          touchDrag.ghostEl = ghost;
+
+          if (mobileDeleteNavBtn) {
+            mobileDeleteNavBtn.classList.add("dropzone-ready");
+          }
+        }, 200);
+      }, { passive: true });
+
+      sidebarEl.addEventListener("touchmove", (e) => {
+        if (!touchDrag || e.touches.length !== 1) return;
+        const touch = e.touches[0];
+        touchDrag.lastX = touch.clientX;
+        touchDrag.lastY = touch.clientY;
+
+        // Si el dedo se mueve antes de los 200ms, cancelar arrastre para permitir scroll normal
+        if (!touchDrag.active) {
+          const dx = touch.clientX - touchDrag.startX;
+          const dy = touch.clientY - touchDrag.startY;
+          if (Math.hypot(dx, dy) > 10) {
+            cleanupTouchDrag();
+          }
+          return;
+        }
+
+        e.preventDefault();
+        positionTouchGhost(touchDrag.ghostEl, touch.clientX, touch.clientY);
+
+        // Auto-scroll suave si el dedo está cerca del borde superior o inferior de la lista
+        const scrollBox = sidebarEl.querySelector(".sidebar-scroll");
+        if (scrollBox) {
+          const sRect = scrollBox.getBoundingClientRect();
+          if (touch.clientY < sRect.top + 36) scrollBox.scrollTop -= 8;
+          else if (touch.clientY > sRect.bottom - 36) scrollBox.scrollTop += 8;
+        }
+
+        clearDropIndicators();
+        resetDockVisual();
+        if (mobileDeleteNavBtn) mobileDeleteNavBtn.classList.remove("mobile-drop-active");
+        touchDrag.ghostEl?.classList.remove("over-trash");
+
+        const elUnder = document.elementFromPoint(touch.clientX, touch.clientY);
+        if (!elUnder) return;
+
+        // 1. ¿Sobre la pestaña "Eliminar" de la barra inferior móvil o el dock?
+        if (elUnder.closest("[data-mobile-tab-btn='eliminar']") || elUnder.closest("#deleteChannelsCard")) {
+          if (mobileDeleteNavBtn) mobileDeleteNavBtn.classList.add("mobile-drop-active");
+          const dzCard = document.getElementById("trashDockCard");
+          if (dzCard) dzCard.classList.add("dropzone-active");
+          touchDrag.ghostEl?.classList.add("over-trash");
+          return;
+        }
+
+        // 2. ¿Sobre otro canal, categoría o rol para reordenar?
+        const chRow = elUnder.closest(".channel-row");
+        const catRow = elUnder.closest(".category-row");
+        const roleRow = elUnder.closest(".role-row");
+
+        if (touchDrag.type === "channel") {
+          if (chRow) {
+            const rect = chRow.getBoundingClientRect();
+            chRow.classList.add(touch.clientY < rect.top + rect.height / 2 ? "drop-before" : "drop-after");
+          } else if (catRow) {
+            catRow.classList.add("drop-into");
+          }
+        } else if (touchDrag.type === "category" && catRow) {
+          const rect = catRow.getBoundingClientRect();
+          catRow.classList.add(touch.clientY < rect.top + rect.height / 2 ? "drop-before" : "drop-after");
+        } else if (touchDrag.type === "role" && roleRow) {
+          const rect = roleRow.getBoundingClientRect();
+          roleRow.classList.add(touch.clientY < rect.top + rect.height / 2 ? "drop-before" : "drop-after");
+        }
+      }, { passive: false });
+
+      const finishTouchDrag = (e) => {
+        if (!touchDrag) return;
+        const wasActive = touchDrag.active;
+        const current = touchDrag;
+        const touch = e.changedTouches?.[0];
+        const dropX = touch ? touch.clientX : current.lastX;
+        const dropY = touch ? touch.clientY : current.lastY;
+
+        cleanupTouchDrag();
+        if (!wasActive) return;
+
+        // Evitar que el click sintético posterior abra el Editor tras soltar
+        suppressNextSidebarClick = true;
+        setTimeout(() => { suppressNextSidebarClick = false; }, 120);
+
+        const elUnder = document.elementFromPoint(dropX, dropY);
+        if (!elUnder) return;
+
+        // Soltado sobre la pestaña "Eliminar" móvil o el dock
+        if (elUnder.closest("[data-mobile-tab-btn='eliminar']") || elUnder.closest("#deleteChannelsCard")) {
+          if (current.type === "channel") {
+            dropChannelToTrash(current.catIdx, current.chIdx);
+          } else if (current.type === "category") {
+            dropCategoryToTrash(current.catIdx);
+          } else if (current.type === "role") {
+            dropRoleToTrash(current.roleIdx);
+          }
+          return;
+        }
+
+        // Soltado sobre otro elemento de la lista para reordenar
+        const selectedRef = captureSelectedRef();
+        const chRow = elUnder.closest(".channel-row");
+        const catRow = elUnder.closest(".category-row");
+        const roleRow = elUnder.closest(".role-row");
+
+        if (current.type === "channel") {
+          const sourceList = state.data.categorias[current.catIdx]?.canales;
+          if (!sourceList || !sourceList[current.chIdx]) return;
+
+          if (chRow) {
+            const targetCatIdx = Number.parseInt(chRow.dataset.catIdx, 10);
+            let targetChIdx = Number.parseInt(chRow.dataset.chIdx, 10);
+            const rect = chRow.getBoundingClientRect();
+            if (dropY >= rect.top + rect.height / 2) targetChIdx += 1;
+
+            const [moved] = sourceList.splice(current.chIdx, 1);
+            const targetList = state.data.categorias[targetCatIdx].canales;
+            if (current.catIdx === targetCatIdx && current.chIdx < targetChIdx) {
+              targetChIdx -= 1;
+            }
+            targetList.splice(Math.max(0, Math.min(targetChIdx, targetList.length)), 0, moved);
+            restoreSelectedRef(selectedRef);
+            renderAll();
+          } else if (catRow) {
+            const targetCatIdx = Number.parseInt(catRow.dataset.catIdx, 10);
+            const [moved] = sourceList.splice(current.chIdx, 1);
+            const targetCat = state.data.categorias[targetCatIdx];
+            state.ui.collapsedCategories.delete(targetCat);
+            targetCat.canales.push(moved);
+            restoreSelectedRef(selectedRef);
+            renderAll();
+          }
+        } else if (current.type === "category" && catRow) {
+          const fromIdx = current.catIdx;
+          let toIdx = Number.parseInt(catRow.dataset.catIdx, 10);
+          const rect = catRow.getBoundingClientRect();
+          if (dropY >= rect.top + rect.height / 2) toIdx += 1;
+          if (fromIdx < toIdx) toIdx -= 1;
+          if (fromIdx !== toIdx) {
+            const [movedCat] = state.data.categorias.splice(fromIdx, 1);
+            state.data.categorias.splice(Math.max(0, Math.min(toIdx, state.data.categorias.length)), 0, movedCat);
+            restoreSelectedRef(selectedRef);
+            renderAll();
+          }
+        } else if (current.type === "role" && roleRow) {
+          const fromIdx = current.roleIdx;
+          let toIdx = Number.parseInt(roleRow.dataset.roleIdx, 10);
+          const rect = roleRow.getBoundingClientRect();
+          if (dropY >= rect.top + rect.height / 2) toIdx += 1;
+          if (fromIdx < toIdx) toIdx -= 1;
+          if (fromIdx !== toIdx) {
+            const [movedRole] = state.data.roles.splice(fromIdx, 1);
+            state.data.roles.splice(Math.max(0, Math.min(toIdx, state.data.roles.length)), 0, movedRole);
+            restoreSelectedRef(selectedRef);
+            renderAll();
+          }
+        }
+      };
+
+      sidebarEl.addEventListener("touchend", finishTouchDrag);
+      sidebarEl.addEventListener("touchcancel", cleanupTouchDrag);
 
       // Barra superior: Nuevo desde cero (Modal Glassmorphism)
       document.getElementById("btnReset").addEventListener("click", () => {
