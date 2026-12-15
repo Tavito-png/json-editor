@@ -1406,6 +1406,81 @@
       opacity: 0;
       transform: translateY(8px) scale(0.97);
     }
+    .toast-action-btn {
+      margin-left: 6px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(192, 132, 252, 0.45);
+      background: rgba(168, 85, 247, 0.24);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background-color 160ms ease, transform 140ms ease;
+    }
+    .toast-action-btn:hover,
+    .toast-action-btn:active {
+      background: rgba(168, 85, 247, 0.42);
+      transform: scale(0.96);
+    }
+
+    /* Swipe-to-Delete táctil en móvil (Deslizar a la derecha) */
+    .swipe-host {
+      position: relative;
+      overflow: hidden;
+      border-radius: var(--radius-sm);
+    }
+    .swipe-backdrop {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding-left: 14px;
+      border-radius: var(--radius-sm);
+      background: linear-gradient(90deg, rgba(244, 63, 94, 0.3), rgba(217, 70, 239, 0.14));
+      color: #fecdd3;
+      font-size: 12.5px;
+      font-weight: 700;
+      pointer-events: none;
+      transition: background 160ms ease, color 160ms ease;
+    }
+    .swipe-backdrop .icon {
+      transition: transform 160ms var(--ease-out-expo);
+    }
+    .swipe-backdrop.swipe-ready {
+      background: linear-gradient(90deg, rgba(244, 63, 94, 0.62), rgba(217, 70, 239, 0.3));
+      color: #fff;
+    }
+    .swipe-backdrop.swipe-ready .icon {
+      transform: scale(1.18);
+    }
+    .swipe-row-moving {
+      position: relative;
+      z-index: 2;
+      background-color: var(--bg-secondary) !important;
+      will-change: transform;
+    }
+    .swipe-snap-back {
+      transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .swipe-exit-out {
+      transition: transform 210ms cubic-bezier(0.16, 1, 0.3, 1), opacity 190ms ease;
+      transform: translate3d(105%, 0, 0) !important;
+      opacity: 0 !important;
+    }
+    .swipe-collapse {
+      transition: max-height 210ms cubic-bezier(0.16, 1, 0.3, 1), margin 210ms ease, opacity 190ms ease;
+      max-height: 0 !important;
+      margin-top: 0 !important;
+      margin-bottom: 0 !important;
+      opacity: 0 !important;
+      overflow: hidden !important;
+    }
 
     @keyframes toastIn {
       from {
@@ -3861,17 +3936,36 @@
       return Object.keys(permisos).length;
     }
 
-    function showToast(message, type = "info") {
+    function showToast(message, type = "info", options = {}) {
       const container = document.getElementById("toastContainer");
       const toast = document.createElement("div");
       toast.className = `toast ${type}`;
       const iconName = type === "success" ? "checkCircle" : type === "error" ? "alertCircle" : "info";
-      toast.innerHTML = `${svgIcon(iconName)}<span>${escapeHtml(message)}</span>`;
-      container.appendChild(toast);
-      setTimeout(() => {
+      toast.innerHTML = `${svgIcon(iconName)}<span style="flex:1;">${escapeHtml(message)}</span>`;
+
+      const duration = Number(options?.duration) || 2500;
+      let closed = false;
+      const dismiss = () => {
+        if (closed) return;
+        closed = true;
         toast.classList.add("toast-exit");
         setTimeout(() => toast.remove(), 230);
-      }, 2500);
+      };
+
+      if (options?.actionLabel && typeof options.onAction === "function") {
+        const actionBtn = document.createElement("button");
+        actionBtn.type = "button";
+        actionBtn.className = "toast-action-btn";
+        actionBtn.innerHTML = `${svgIcon("undo", "icon-sm")}<span>${escapeHtml(options.actionLabel)}</span>`;
+        actionBtn.addEventListener("click", () => {
+          options.onAction();
+          dismiss();
+        });
+        toast.appendChild(actionBtn);
+      }
+
+      container.appendChild(toast);
+      setTimeout(dismiss, duration);
     }
 
     /** Sistema de Modales Glassmorphism (reemplaza window.confirm) */
@@ -5033,7 +5127,9 @@
     /* ==========================================================================
        5B. ZONA DE ELIMINACIÓN POR DRAG & DROP, RESTAURACIÓN Y DESHACER
        ========================================================================== */
-    function dropChannelToTrash(catIdx, chIdx, keepDrawerOpen = false) {
+    function dropChannelToTrash(catIdx, chIdx, opts = false) {
+      const keepDrawerOpen = typeof opts === "boolean" ? opts : Boolean(opts?.keepDrawerOpen);
+      const withUndoToast = typeof opts === "object" && Boolean(opts?.withUndoToast);
       const parentCat = state.data.categorias[catIdx];
       const canales = parentCat?.canales;
       if (!canales || !canales[chIdx]) return;
@@ -5074,10 +5170,16 @@
 
       if (!keepDrawerOpen) state.ui.deleteSectionCollapsed = true;
       renderAll();
-      showToast(`Canal "${deleteName || "sin-nombre"}" marcado para eliminar`, "info");
+      showToast(
+        `Canal "${deleteName || "sin-nombre"}" marcado para eliminar`,
+        "info",
+        withUndoToast ? { duration: 3500, actionLabel: "Deshacer", onAction: undoLastTrash } : {}
+      );
     }
 
-    function dropCategoryToTrash(catIdx, keepDrawerOpen = false) {
+    function dropCategoryToTrash(catIdx, opts = false) {
+      const keepDrawerOpen = typeof opts === "boolean" ? opts : Boolean(opts?.keepDrawerOpen);
+      const withUndoToast = typeof opts === "object" && Boolean(opts?.withUndoToast);
       const cat = state.data.categorias[catIdx];
       if (!cat) return;
 
@@ -5122,10 +5224,15 @@
 
       if (!keepDrawerOpen) state.ui.deleteSectionCollapsed = true;
       renderAll();
-      showToast(`Categoría "${catLabel || "Sin nombre"}" marcada para eliminar`, "info");
+      showToast(
+        `Categoría "${catLabel || "Sin nombre"}" marcada para eliminar`,
+        "info",
+        withUndoToast ? { duration: 3500, actionLabel: "Deshacer", onAction: undoLastTrash } : {}
+      );
     }
 
-    function dropRoleToTrash(roleIdx) {
+    function dropRoleToTrash(roleIdx, opts = {}) {
+      const withUndoToast = Boolean(opts?.withUndoToast);
       const role = state.data.roles[roleIdx];
       if (!role) return;
 
@@ -5168,9 +5275,10 @@
       renderAll();
       showToast(
         addedRoleNames.length > 0
-          ? `Rol "${roleLabel}" marcado para eliminar en Discord (Ctrl+Z para deshacer)`
-          : `Rol "${roleLabel}" eliminado (Ctrl+Z para deshacer)`,
-        "info"
+          ? `Rol "${roleLabel}" marcado para eliminar en Discord`
+          : `Rol "${roleLabel}" eliminado`,
+        "info",
+        withUndoToast ? { duration: 3500, actionLabel: "Deshacer", onAction: undoLastTrash } : {}
       );
     }
 
@@ -7502,11 +7610,25 @@
       });
 
       // =====================================================================
-      // ARRASTRE TÁCTIL EN MÓVIL (touchstart / touchmove / touchend, 200ms)
+      // GESTOS TÁCTILES EN MÓVIL: SWIPE-TO-DELETE (DERECHA) + DRAG (200ms)
       // =====================================================================
       let touchHoldTimer = null;
-      let touchDrag = null; // { type, catIdx, chIdx, roleIdx, sourceEl, ghostEl, startX, startY, active }
+      let touchDrag = null;
       const mobileDeleteNavBtn = document.querySelector("[data-mobile-tab-btn='eliminar']");
+
+      const unwrapSwipeVisual = (dragObj) => {
+        if (!dragObj || !dragObj.swipeHost) return;
+        const { sourceEl, swipeHost, swipeBackdrop } = dragObj;
+        sourceEl.classList.remove("swipe-row-moving", "swipe-snap-back", "swipe-exit-out");
+        sourceEl.style.transform = "";
+        swipeBackdrop?.remove();
+        if (swipeHost.parentNode) {
+          swipeHost.parentNode.insertBefore(sourceEl, swipeHost);
+          swipeHost.remove();
+        }
+        dragObj.swipeHost = null;
+        dragObj.swipeBackdrop = null;
+      };
 
       const cleanupTouchDrag = () => {
         if (touchHoldTimer) {
@@ -7516,6 +7638,7 @@
         if (touchDrag) {
           touchDrag.sourceEl?.classList.remove("dragging");
           touchDrag.ghostEl?.remove();
+          unwrapSwipeVisual(touchDrag);
           touchDrag = null;
         }
         clearDropIndicators();
@@ -7530,6 +7653,22 @@
         const x = Math.max(8, Math.min(window.innerWidth - 180, clientX - 60));
         const y = Math.max(8, clientY - 46);
         ghostEl.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+      };
+
+      const initSwipeVisual = (dragObj) => {
+        const el = dragObj.sourceEl;
+        if (!el || !el.parentNode || dragObj.swipeHost) return;
+        const host = document.createElement("div");
+        host.className = "swipe-host";
+        const backdrop = document.createElement("div");
+        backdrop.className = "swipe-backdrop";
+        backdrop.innerHTML = `${svgIcon("trash")}<span>Eliminar</span>`;
+        el.parentNode.insertBefore(host, el);
+        host.appendChild(backdrop);
+        host.appendChild(el);
+        el.classList.add("swipe-row-moving");
+        dragObj.swipeHost = host;
+        dragObj.swipeBackdrop = backdrop;
       };
 
       sidebarEl.addEventListener("touchstart", (e) => {
@@ -7575,15 +7714,19 @@
           ...payload,
           sourceEl,
           ghostEl: null,
+          swipeHost: null,
+          swipeBackdrop: null,
           startX: touch.clientX,
           startY: touch.clientY,
           lastX: touch.clientX,
           lastY: touch.clientY,
-          active: false
+          active: false,       // Arrastre vertical/reordenamiento (200ms)
+          swipeActive: false,  // Deslizar a la derecha para eliminar
+          passedThreshold: false
         };
 
         touchHoldTimer = setTimeout(() => {
-          if (!touchDrag) return;
+          if (!touchDrag || touchDrag.swipeActive) return;
           touchDrag.active = true;
           sourceEl.classList.add("dragging");
           if (navigator.vibrate) {
@@ -7608,21 +7751,55 @@
         const touch = e.touches[0];
         touchDrag.lastX = touch.clientX;
         touchDrag.lastY = touch.clientY;
+        const deltaX = touch.clientX - touchDrag.startX;
+        const deltaY = touch.clientY - touchDrag.startY;
 
-        // Si el dedo se mueve antes de los 200ms, cancelar arrastre para permitir scroll normal
-        if (!touchDrag.active) {
-          const dx = touch.clientX - touchDrag.startX;
-          const dy = touch.clientY - touchDrag.startY;
-          if (Math.hypot(dx, dy) > 10) {
+        // 1. Detectar si es Swipe-to-Delete (horizontal a la derecha) o scroll vertical antes de 200ms
+        if (!touchDrag.active && !touchDrag.swipeActive) {
+          if (Math.abs(deltaY) > 10 && Math.abs(deltaY) >= Math.max(0, deltaX)) {
+            // El usuario está haciendo scroll vertical: no bloquear nunca
             cleanupTouchDrag();
+            return;
+          }
+          if (window.innerWidth <= 860 && deltaX > 12 && deltaX > Math.abs(deltaY)) {
+            // Activar Swipe-to-Delete hacia la derecha
+            if (touchHoldTimer) {
+              clearTimeout(touchHoldTimer);
+              touchHoldTimer = null;
+            }
+            touchDrag.swipeActive = true;
+            initSwipeVisual(touchDrag);
+          } else if (deltaX < -10) {
+            cleanupTouchDrag();
+            return;
+          } else {
+            return;
+          }
+        }
+
+        // 2. Movimiento activo de Swipe-to-Delete
+        if (touchDrag.swipeActive) {
+          e.preventDefault();
+          const rowWidth = touchDrag.sourceEl.offsetWidth || 300;
+          const clampedX = Math.max(0, Math.min(deltaX, rowWidth * 0.85));
+          touchDrag.sourceEl.style.transform = `translate3d(${clampedX}px, 0, 0)`;
+
+          const threshold = Math.max(96, Math.min(125, rowWidth * 0.35));
+          const nowPassed = clampedX >= threshold;
+          if (nowPassed !== touchDrag.passedThreshold) {
+            touchDrag.passedThreshold = nowPassed;
+            touchDrag.swipeBackdrop?.classList.toggle("swipe-ready", nowPassed);
+            if (nowPassed && navigator.vibrate) {
+              try { navigator.vibrate(15); } catch {}
+            }
           }
           return;
         }
 
+        // 3. Movimiento activo de Drag & Drop táctil (reordenamiento / soltar en Eliminar)
         e.preventDefault();
         positionTouchGhost(touchDrag.ghostEl, touch.clientX, touch.clientY);
 
-        // Auto-scroll suave si el dedo está cerca del borde superior o inferior de la lista
         const scrollBox = sidebarEl.querySelector(".sidebar-scroll");
         if (scrollBox) {
           const sRect = scrollBox.getBoundingClientRect();
@@ -7638,7 +7815,6 @@
         const elUnder = document.elementFromPoint(touch.clientX, touch.clientY);
         if (!elUnder) return;
 
-        // 1. ¿Sobre la pestaña "Eliminar" de la barra inferior móvil o el dock?
         if (elUnder.closest("[data-mobile-tab-btn='eliminar']") || elUnder.closest("#deleteChannelsCard")) {
           if (mobileDeleteNavBtn) mobileDeleteNavBtn.classList.add("mobile-drop-active");
           const dzCard = document.getElementById("trashDockCard");
@@ -7647,7 +7823,6 @@
           return;
         }
 
-        // 2. ¿Sobre otro canal, categoría o rol para reordenar?
         const chRow = elUnder.closest(".channel-row");
         const catRow = elUnder.closest(".category-row");
         const roleRow = elUnder.closest(".role-row");
@@ -7670,35 +7845,76 @@
 
       const finishTouchDrag = (e) => {
         if (!touchDrag) return;
-        const wasActive = touchDrag.active;
         const current = touchDrag;
+        const isCancel = e.type === "touchcancel";
+
+        // Caso A: Finalizar Swipe-to-Delete
+        if (current.swipeActive) {
+          touchDrag = null;
+          if (touchHoldTimer) {
+            clearTimeout(touchHoldTimer);
+            touchHoldTimer = null;
+          }
+          suppressNextSidebarClick = true;
+          setTimeout(() => { suppressNextSidebarClick = false; }, 140);
+
+          if (current.passedThreshold && !isCancel) {
+            // Animar salida a la derecha + colapso suave de altura
+            const collapseTarget = current.type === "category"
+              ? (current.swipeHost?.closest(".category-block") || current.swipeHost)
+              : current.swipeHost;
+            if (collapseTarget) {
+              collapseTarget.style.maxHeight = `${collapseTarget.offsetHeight}px`;
+            }
+            current.sourceEl.classList.add("swipe-exit-out");
+            requestAnimationFrame(() => {
+              if (collapseTarget) collapseTarget.classList.add("swipe-collapse");
+            });
+
+            setTimeout(() => {
+              if (current.type === "channel") {
+                dropChannelToTrash(current.catIdx, current.chIdx, { withUndoToast: true });
+              } else if (current.type === "category") {
+                dropCategoryToTrash(current.catIdx, { withUndoToast: true });
+              } else if (current.type === "role") {
+                dropRoleToTrash(current.roleIdx, { withUndoToast: true });
+              }
+            }, 215);
+          } else {
+            // Regresar suavemente a su posición original
+            current.sourceEl.classList.add("swipe-snap-back");
+            current.sourceEl.style.transform = "translate3d(0, 0, 0)";
+            setTimeout(() => unwrapSwipeVisual(current), 210);
+          }
+          return;
+        }
+
+        // Caso B: Finalizar Drag & Drop táctil (200ms)
+        const wasActive = current.active;
         const touch = e.changedTouches?.[0];
         const dropX = touch ? touch.clientX : current.lastX;
         const dropY = touch ? touch.clientY : current.lastY;
 
         cleanupTouchDrag();
-        if (!wasActive) return;
+        if (!wasActive || isCancel) return;
 
-        // Evitar que el click sintético posterior abra el Editor tras soltar
         suppressNextSidebarClick = true;
         setTimeout(() => { suppressNextSidebarClick = false; }, 120);
 
         const elUnder = document.elementFromPoint(dropX, dropY);
         if (!elUnder) return;
 
-        // Soltado sobre la pestaña "Eliminar" móvil o el dock
         if (elUnder.closest("[data-mobile-tab-btn='eliminar']") || elUnder.closest("#deleteChannelsCard")) {
           if (current.type === "channel") {
-            dropChannelToTrash(current.catIdx, current.chIdx);
+            dropChannelToTrash(current.catIdx, current.chIdx, { withUndoToast: true });
           } else if (current.type === "category") {
-            dropCategoryToTrash(current.catIdx);
+            dropCategoryToTrash(current.catIdx, { withUndoToast: true });
           } else if (current.type === "role") {
-            dropRoleToTrash(current.roleIdx);
+            dropRoleToTrash(current.roleIdx, { withUndoToast: true });
           }
           return;
         }
 
-        // Soltado sobre otro elemento de la lista para reordenar
         const selectedRef = captureSelectedRef();
         const chRow = elUnder.closest(".channel-row");
         const catRow = elUnder.closest(".category-row");
@@ -7759,7 +7975,7 @@
       };
 
       sidebarEl.addEventListener("touchend", finishTouchDrag);
-      sidebarEl.addEventListener("touchcancel", cleanupTouchDrag);
+      sidebarEl.addEventListener("touchcancel", finishTouchDrag);
 
       // Barra superior: Nuevo desde cero (Modal Glassmorphism)
       document.getElementById("btnReset").addEventListener("click", () => {
