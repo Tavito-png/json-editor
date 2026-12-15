@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f0a17" />
+      <stop offset="55%" stop-color="#190e29" />
+      <stop offset="100%" stop-color="#271440" />
+    </linearGradient>
+    <radialGradient id="glow" cx="75%" cy="22%" r="60%">
+      <stop offset="0%" stop-color="#c084fc" stop-opacity="0.32" />
+      <stop offset="100%" stop-color="#c084fc" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="accentGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#e879f9" />
+      <stop offset="100%" stop-color="#a855f7" />
+    </linearGradient>
+  </defs>
+
+  <rect width="512" height="512" rx="112" fill="url(#bgGrad)" />
+  <rect width="512" height="512" rx="112" fill="url(#glow)" />
+  <rect x="20" y="20" width="472" height="472" rx="96" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="6" />
+
+  <!-- Minimalist JSON Braces {} -->
+  <g fill="none" stroke="url(#accentGrad)" stroke-width="30" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M210 132 C164 132 152 156 152 192 L152 216 C152 240 136 256 112 256 C136 256 152 272 152 296 L152 320 C152 356 164 380 210 380" />
+    <path d="M302 132 C348 132 360 156 360 192 L360 216 C360 240 376 256 400 256 C376 256 360 272 360 296 L360 320 C360 356 348 380 302 380" />
+  </g>
+  <circle cx="256" cy="256" r="18" fill="#f8fafc" opacity="0.92" />
+</svg>
