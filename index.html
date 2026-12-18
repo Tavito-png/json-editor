@@ -3347,6 +3347,135 @@
       gap: 7px;
       margin-top: 6px;
     }
+
+    /* Input con botón limpiar (x) y chips de URLs recientes */
+    .input-clear-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .input-clear-wrap .input {
+      padding-right: 36px;
+    }
+    .input-clear-btn {
+      position: absolute;
+      right: 7px;
+      width: 26px;
+      height: 26px;
+      border: none;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--inspector-muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background-color 150ms ease, color 150ms ease, transform 140ms ease;
+    }
+    .input-clear-btn:hover {
+      background: rgba(244, 63, 94, 0.2);
+      color: #fda4af;
+    }
+    .input-clear-btn:active {
+      transform: scale(0.92);
+    }
+    .wh-recent-urls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .wh-recent-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px 3px 4px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--inspector-label);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      max-width: 150px;
+      transition: background-color 150ms ease, border-color 150ms ease, transform 140ms ease;
+    }
+    .wh-recent-chip:hover {
+      background: rgba(168, 85, 247, 0.22);
+      border-color: rgba(192, 132, 252, 0.45);
+      color: #fff;
+    }
+    .wh-recent-chip:active {
+      transform: scale(0.96);
+    }
+    .wh-recent-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      object-fit: cover;
+      background: #1E1F22;
+      flex-shrink: 0;
+    }
+    .wh-recent-label {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Menú flotante de autocompletado de menciones (@ y #) optimizado para scroll táctil */
+    .mention-autocomplete-menu {
+      position: fixed;
+      z-index: 320;
+      min-width: 230px;
+      max-width: min(320px, calc(100vw - 24px));
+      max-height: 220px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      touch-action: pan-y;
+      background: rgba(20, 12, 32, 0.97);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(192, 132, 252, 0.34);
+      border-radius: 14px;
+      padding: 6px;
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.65);
+      display: none;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .mention-autocomplete-menu.open {
+      display: flex;
+      animation: tabFadeIn 150ms var(--ease-out-expo) both;
+    }
+    .mention-item {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      width: 100%;
+      min-height: 40px;
+      padding: 7px 10px;
+      border: none;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--inspector-title);
+      font-size: 13px;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 140ms ease;
+    }
+    .mention-item:hover,
+    .mention-item:active {
+      background: rgba(168, 85, 247, 0.24);
+    }
+    .mention-item-sub {
+      margin-left: auto;
+      font-size: 11px;
+      color: var(--inspector-muted);
+      font-weight: 500;
+    }
     .wh-profile-pill {
       display: inline-flex;
       align-items: center;
@@ -3803,6 +3932,9 @@
 
   <!-- Contenedor de Modales Glassmorphism -->
   <div id="modalRoot"></div>
+
+  <!-- Menú flotante de autocompletado de menciones (@ y #) -->
+  <div class="mention-autocomplete-menu" id="mentionAutocompleteMenu" role="listbox"></div>
 
   <script>
     /* ==========================================================================
@@ -8727,6 +8859,9 @@
        8B. MÓDULO WEBHOOKS & EMBEDS (CONECTADO A LA API DE JARDINERA)
        ========================================================================== */
     const WH_PROFILES_STORAGE_KEY = "jardinera_webhook_profiles_v1";
+    const WH_RECENT_AVATARS_KEY = "jardinera_wh_recent_avatars_v1";
+    const WH_RECENT_IMAGES_KEY = "jardinera_wh_recent_images_v1";
+    const WH_RECENT_LIMIT = 8;
 
     function loadWebhookProfiles() {
       try {
@@ -8744,6 +8879,39 @@
       } catch {}
     }
 
+    function loadRecentUrls(key) {
+      try {
+        const raw = localStorage.getItem(key);
+        const parsed = JSON.parse(raw || "[]");
+        return Array.isArray(parsed) ? parsed.filter((u) => typeof u === "string" && u.trim()) : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveRecentUrl(key, url) {
+      const clean = String(url || "").trim();
+      if (!/^https?:\/\//i.test(clean)) return;
+      const list = loadRecentUrls(key).filter((u) => u !== clean);
+      list.unshift(clean);
+      const trimmed = list.slice(0, WH_RECENT_LIMIT);
+      try {
+        localStorage.setItem(key, JSON.stringify(trimmed));
+      } catch {}
+      if (key === WH_RECENT_AVATARS_KEY) webhookState.recentAvatars = trimmed;
+      else if (key === WH_RECENT_IMAGES_KEY) webhookState.recentImages = trimmed;
+    }
+
+    function shortUrlLabel(url) {
+      try {
+        const u = new URL(url);
+        const seg = u.pathname.split("/").filter(Boolean).pop() || u.hostname;
+        return seg.length > 18 ? seg.slice(0, 16) + "…" : seg;
+      } catch {
+        return "Imagen";
+      }
+    }
+
     const webhookState = {
       token: "",
       apiBase: "",
@@ -8752,6 +8920,7 @@
       infoError: "",
       guildName: "",
       channelsByCategory: [],
+      apiRoles: [],
       selectedChannelId: "",
       loadingWebhooks: false,
       webhooksError: "",
@@ -8760,10 +8929,12 @@
       customUsernameEdited: false,
       customAvatarEdited: false,
       profiles: loadWebhookProfiles(),
+      recentAvatars: loadRecentUrls(WH_RECENT_AVATARS_KEY),
+      recentImages: loadRecentUrls(WH_RECENT_IMAGES_KEY),
       sending: false,
       lastSendStatus: { type: "idle", message: "Listo para redactar y enviar tu mensaje.", url: "" },
       form: {
-        username: "Jardinera",
+        username: "",
         avatar_url: "",
         content: "",
         title: "Anuncio del Servidor",
@@ -8871,6 +9042,13 @@
           data?.guild_name || data?.server_name || data?.servidor?.nombre || data?.guild?.name || data?.name || "Servidor conectado"
         );
         webhookState.channelsByCategory = normalizeApiChannels(data);
+        if (Array.isArray(data?.roles)) {
+          webhookState.apiRoles = data.roles.map((r) => ({
+            id: String(r.id ?? ""),
+            name: String(r.name ?? r.nombre ?? "Rol"),
+            color: normalizeHexColor(r.color)
+          }));
+        }
         updateGuildStatusPill();
 
         const firstChannel = webhookState.channelsByCategory[0]?.channels?.[0];
@@ -8920,6 +9098,7 @@
         } else {
           webhookState.selectedWebhookId = "__new__";
           renderWebhookSelectorOnly();
+          renderWebhookLivePreview();
         }
       } catch (err) {
         webhookState.webhooksError = err.message || "No se pudieron cargar los webhooks del canal.";
@@ -8927,6 +9106,7 @@
       } finally {
         webhookState.loadingWebhooks = false;
         renderWebhookSelectorOnly();
+        renderWebhookLivePreview();
         updateWebhookSendBar();
       }
     }
@@ -8936,20 +9116,34 @@
       if (webhookId !== "__new__") {
         const found = webhookState.channelWebhooks.find((w) => w.id === webhookId);
         if (found) {
-          if (!webhookState.customUsernameEdited) {
-            webhookState.form.username = found.name;
-            const uIn = document.getElementById("whInputUsername");
-            if (uIn) uIn.value = found.name;
+          if (!webhookState.customUsernameEdited && !String(webhookState.form.username || "").trim()) {
+            // Mantenemos el input libre o mostramos como placeholder; la vista previa usa el webhook seleccionado
           }
-          if (!webhookState.customAvatarEdited && found.avatar_url) {
-            webhookState.form.avatar_url = found.avatar_url;
-            const aIn = document.getElementById("whInputAvatar");
-            if (aIn) aIn.value = found.avatar_url;
+          if (!webhookState.customAvatarEdited && !String(webhookState.form.avatar_url || "").trim() && found.avatar_url) {
+            // La vista previa toma found.avatar_url automáticamente si el input está vacío
           }
         }
       }
       renderWebhookSelectorOnly();
       renderWebhookLivePreview();
+    }
+
+    /** Resuelve la identidad efectiva de la Vista Previa respetando la prioridad exacta */
+    function resolvePreviewIdentity() {
+      const f = webhookState.form;
+      const selectedWh = webhookState.selectedWebhookId !== "__new__"
+        ? webhookState.channelWebhooks.find((w) => w.id === webhookState.selectedWebhookId)
+        : null;
+
+      // Prioridad Nombre: input Nombre visible -> name del webhook seleccionado -> "Jardinera"
+      const inputName = String(f.username || "").trim();
+      const displayName = inputName || (selectedWh ? String(selectedWh.name || "").trim() : "") || "Jardinera";
+
+      // Prioridad Avatar: input URL de avatar -> avatar_url del webhook seleccionado -> "" (ícono por defecto)
+      const inputAvatar = String(f.avatar_url || "").trim();
+      const avatarUrl = inputAvatar || (selectedWh ? String(selectedWh.avatar_url || "").trim() : "") || "";
+
+      return { displayName, avatarUrl };
     }
 
     function renderDiscordMarkdown(rawText) {
@@ -9071,9 +9265,16 @@
           message: "Mensaje enviado correctamente.",
           url: msgUrl
         };
+
+        // Guardar automáticamente las URLs de fotos usadas en localStorage (sin borrar username ni avatar_url)
+        if (webhookState.form.avatar_url) saveRecentUrl(WH_RECENT_AVATARS_KEY, webhookState.form.avatar_url);
+        if (webhookState.form.image_url) saveRecentUrl(WH_RECENT_IMAGES_KEY, webhookState.form.image_url);
+        if (webhookState.form.thumbnail_url) saveRecentUrl(WH_RECENT_IMAGES_KEY, webhookState.form.thumbnail_url);
+        renderRecentUrlChipsOnly();
+
         showToast("Mensaje enviado a Discord", "success");
 
-        // Si se creó un nuevo webhook, recargar la lista de webhooks del canal
+        // Si se creó un nuevo webhook, recargar la lista sin perder la identidad escrita
         if (payload.create_new) {
           fetchChannelWebhooks(webhookState.selectedChannelId);
         }
@@ -9291,9 +9492,8 @@
       if (!stage) return;
 
       const f = webhookState.form;
-      const displayName = String(f.username || "").trim() || "Jardinera";
+      const { displayName, avatarUrl } = resolvePreviewIdentity();
       const avatarInitials = escapeHtml(getServerInitials(displayName));
-      const avatarUrl = String(f.avatar_url || "").trim();
       const avatarMarkup = avatarUrl
         ? `<img src="${escapeHtml(avatarUrl)}" alt="Avatar" data-initials="${avatarInitials}" onerror="this.replaceWith(document.createTextNode(this.dataset.initials))" />`
         : avatarInitials;
@@ -9420,11 +9620,18 @@
               <div class="form-grid">
                 <div class="form-group">
                   <label class="form-label" for="whInputUsername">Nombre visible</label>
-                  <input type="text" id="whInputUsername" class="input" placeholder="Ej: Jardinera" value="${escapeHtml(f.username)}" />
+                  <div class="input-clear-wrap">
+                    <input type="text" id="whInputUsername" class="input" placeholder="Usar nombre del webhook (o Jardinera)" value="${escapeHtml(f.username)}" />
+                    <button type="button" class="input-clear-btn" data-wh-clear="username" title="Limpiar nombre">${svgIcon("x", "icon-sm")}</button>
+                  </div>
                 </div>
                 <div class="form-group">
-                  <label class="form-label" for="whInputAvatar">URL de foto (Avatar)</label>
-                  <input type="url" id="whInputAvatar" class="input" placeholder="https://i.pinimg.com/..." value="${escapeHtml(f.avatar_url)}" />
+                  <label class="form-label" for="whInputAvatar">URL de avatar para este mensaje</label>
+                  <div class="input-clear-wrap">
+                    <input type="url" id="whInputAvatar" class="input" placeholder="https://i.pinimg.com/..." value="${escapeHtml(f.avatar_url)}" />
+                    <button type="button" class="input-clear-btn" data-wh-clear="avatar_url" title="Limpiar avatar">${svgIcon("x", "icon-sm")}</button>
+                  </div>
+                  <div class="wh-recent-urls" id="whRecentAvatarsRow"></div>
                 </div>
                 <div class="form-group form-grid-full">
                   <span class="form-label">Perfiles rápidos guardados</span>
@@ -9481,12 +9688,20 @@
 
                 <div class="form-group">
                   <label class="form-label" for="whInputImage">Imagen grande (URL)</label>
-                  <input type="url" id="whInputImage" class="input" placeholder="https://..." value="${escapeHtml(f.image_url)}" />
+                  <div class="input-clear-wrap">
+                    <input type="url" id="whInputImage" class="input" placeholder="https://..." value="${escapeHtml(f.image_url)}" />
+                    <button type="button" class="input-clear-btn" data-wh-clear="image_url" title="Limpiar imagen">${svgIcon("x", "icon-sm")}</button>
+                  </div>
+                  <div class="wh-recent-urls" id="whRecentImagesRow"></div>
                 </div>
 
                 <div class="form-group">
                   <label class="form-label" for="whInputThumb">Miniatura / Thumbnail (URL)</label>
-                  <input type="url" id="whInputThumb" class="input" placeholder="https://..." value="${escapeHtml(f.thumbnail_url)}" />
+                  <div class="input-clear-wrap">
+                    <input type="url" id="whInputThumb" class="input" placeholder="https://..." value="${escapeHtml(f.thumbnail_url)}" />
+                    <button type="button" class="input-clear-btn" data-wh-clear="thumbnail_url" title="Limpiar miniatura">${svgIcon("x", "icon-sm")}</button>
+                  </div>
+                  <div class="wh-recent-urls" id="whRecentThumbsRow"></div>
                 </div>
 
                 <div class="form-group form-grid-full">
@@ -9522,9 +9737,47 @@
 
       renderWebhookSelectorOnly();
       renderWebhookProfilesOnly();
+      renderRecentUrlChipsOnly();
       renderWebhookFieldsOnly();
       renderWebhookLivePreview();
       updateWebhookSendBar();
+
+      // Botones de limpiar (x) junto a los campos de identidad e imágenes
+      container.querySelectorAll("[data-wh-clear]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const field = btn.dataset.whClear;
+          webhookState.form[field] = "";
+          const map = {
+            username: "whInputUsername",
+            avatar_url: "whInputAvatar",
+            image_url: "whInputImage",
+            thumbnail_url: "whInputThumb"
+          };
+          const el = document.getElementById(map[field]);
+          if (el) el.value = "";
+          if (field === "username") webhookState.customUsernameEdited = false;
+          if (field === "avatar_url") webhookState.customAvatarEdited = false;
+          renderWebhookLivePreview();
+        });
+      });
+
+      // Guardar en historial reciente al confirmar una URL válida
+      document.getElementById("whInputAvatar").addEventListener("change", (e) => {
+        saveRecentUrl(WH_RECENT_AVATARS_KEY, e.target.value);
+        renderRecentUrlChipsOnly();
+      });
+      document.getElementById("whInputImage").addEventListener("change", (e) => {
+        saveRecentUrl(WH_RECENT_IMAGES_KEY, e.target.value);
+        renderRecentUrlChipsOnly();
+      });
+      document.getElementById("whInputThumb").addEventListener("change", (e) => {
+        saveRecentUrl(WH_RECENT_IMAGES_KEY, e.target.value);
+        renderRecentUrlChipsOnly();
+      });
+
+      // Autocompletado de menciones (@ y #) en Texto normal y Descripción (scroll táctil seguro)
+      attachMentionAutocomplete(document.getElementById("whInputContent"));
+      attachMentionAutocomplete(document.getElementById("whInputDesc"));
 
       // Eventos de inputs del editor de Webhooks (actualización en tiempo real sin perder foco)
       document.getElementById("whChannelSelect").addEventListener("change", (e) => {
@@ -9636,7 +9889,203 @@
       });
     }
 
+    /** Chips rápidos de URLs recientes (Avatar e Imágenes/Miniaturas) guardados en localStorage */
+    function renderRecentUrlChipsOnly() {
+      const mountChips = (slotId, urls, targetField, targetInputId) => {
+        const slot = document.getElementById(slotId);
+        if (!slot) return;
+        if (!urls || urls.length === 0) {
+          slot.innerHTML = "";
+          return;
+        }
+        slot.innerHTML = urls.map((url) => `
+          <button type="button" class="wh-recent-chip" data-recent-url="${escapeHtml(url)}" title="${escapeHtml(url)}">
+            <img class="wh-recent-thumb" src="${escapeHtml(url)}" alt="" onerror="this.style.display='none'" />
+            <span class="wh-recent-label">${escapeHtml(shortUrlLabel(url))}</span>
+          </button>
+        `).join("");
+
+        slot.querySelectorAll("[data-recent-url]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const url = btn.dataset.recentUrl;
+            webhookState.form[targetField] = url;
+            const inp = document.getElementById(targetInputId);
+            if (inp) inp.value = url;
+            if (targetField === "avatar_url") webhookState.customAvatarEdited = true;
+            renderWebhookLivePreview();
+          });
+        });
+      };
+
+      mountChips("whRecentAvatarsRow", webhookState.recentAvatars, "avatar_url", "whInputAvatar");
+      mountChips("whRecentImagesRow", webhookState.recentImages, "image_url", "whInputImage");
+      mountChips("whRecentThumbsRow", webhookState.recentImages, "thumbnail_url", "whInputThumb");
+    }
+
+    /**
+     * Autocompletado de menciones (@ y #) optimizado para scroll táctil en móvil.
+     * - NO cierra en blur del textarea ni en scroll global.
+     * - Solo cierra al tocar/hacer clic fuera del textarea y del menú, presionar Escape,
+     *   seleccionar una mención o borrar el prefijo @ / #.
+     * - Usa click (sin preventDefault en touchstart) para permitir deslizar libremente.
+     */
+    const mentionState = {
+      activeInput: null,
+      triggerStart: -1,
+      triggerChar: "",
+      items: []
+    };
+
+    function closeMentionMenu() {
+      const menu = document.getElementById("mentionAutocompleteMenu");
+      if (menu) menu.classList.remove("open");
+      mentionState.activeInput = null;
+      mentionState.triggerStart = -1;
+      mentionState.triggerChar = "";
+      mentionState.items = [];
+    }
+
+    function getMentionCandidates(triggerChar, query) {
+      const q = normalizeForMatch(query);
+      if (triggerChar === "@") {
+        const base = [
+          { label: "@everyone", sub: "Todos", insert: "@everyone", color: "#B5BAC1" },
+          { label: "@here", sub: "Conectados", insert: "@here", color: "#B5BAC1" }
+        ];
+        const sourceRoles = webhookState.apiRoles.length > 0
+          ? webhookState.apiRoles
+          : (state.data.roles || []).map((r) => ({ id: r.id || "", name: r.nombre, color: normalizeHexColor(r.color) }));
+        const roleItems = sourceRoles
+          .filter((r) => String(r.name || "").trim())
+          .map((r) => ({
+            label: `@${r.name}`,
+            sub: "Rol",
+            insert: r.id ? `<@&${r.id}>` : `@${r.name}`,
+            color: r.color || "#B5BAC1"
+          }));
+        return [...base, ...roleItems].filter((it) => normalizeForMatch(it.label).includes(q));
+      }
+
+      // triggerChar === "#"
+      const sourceChannels = webhookState.channelsByCategory.length > 0
+        ? webhookState.channelsByCategory.flatMap((cat) =>
+            cat.channels.map((ch) => ({ id: ch.id, name: ch.name, cat: cat.name }))
+          )
+        : (state.data.categorias || []).flatMap((cat) =>
+            (cat.canales || []).map((ch) => ({ id: ch.id || "", name: ch.nombre, cat: cat.nombre }))
+          );
+
+      return sourceChannels
+        .filter((c) => String(c.name || "").trim() && normalizeForMatch(c.name).includes(q))
+        .map((c) => ({
+          label: `#${c.name}`,
+          sub: c.cat || "Canal",
+          insert: c.id ? `<#${c.id}>` : `#${c.name}`,
+          color: "#949BA4"
+        }));
+    }
+
+    function positionMentionMenu(menu, inputEl) {
+      const rect = inputEl.getBoundingClientRect();
+      const menuHeight = Math.min(220, menu.scrollHeight || 180);
+      const spaceBelow = window.innerHeight - rect.bottom - 72;
+      const top = spaceBelow >= menuHeight || spaceBelow >= 120
+        ? Math.min(window.innerHeight - menuHeight - 12, rect.bottom + 6)
+        : Math.max(60, rect.top - menuHeight - 6);
+      const left = Math.max(12, Math.min(window.innerWidth - 260, rect.left));
+      menu.style.top = `${top}px`;
+      menu.style.left = `${left}px`;
+    }
+
+    function updateMentionMenuForInput(inputEl) {
+      const menu = document.getElementById("mentionAutocompleteMenu");
+      if (!menu || !inputEl) return;
+
+      const cursor = typeof inputEl.selectionStart === "number" ? inputEl.selectionStart : inputEl.value.length;
+      const beforeCursor = inputEl.value.slice(0, cursor);
+      const match = beforeCursor.match(/(?:^|\s)([@#])([^\s@#]*)$/);
+
+      if (!match) {
+        if (mentionState.activeInput === inputEl) closeMentionMenu();
+        return;
+      }
+
+      const triggerChar = match[1];
+      const query = match[2] || "";
+      const triggerStart = cursor - query.length - 1;
+      const candidates = getMentionCandidates(triggerChar, query);
+
+      if (candidates.length === 0) {
+        closeMentionMenu();
+        return;
+      }
+
+      mentionState.activeInput = inputEl;
+      mentionState.triggerStart = triggerStart;
+      mentionState.triggerChar = triggerChar;
+      mentionState.items = candidates;
+
+      menu.innerHTML = candidates.map((item, idx) => `
+        <button type="button" class="mention-item" data-mention-idx="${idx}" role="option">
+          <span class="cat-role-dot" style="background-color:${escapeHtml(item.color)};"></span>
+          <span>${escapeHtml(item.label)}</span>
+          <span class="mention-item-sub">${escapeHtml(item.sub)}</span>
+        </button>
+      `).join("");
+
+      menu.classList.add("open");
+      positionMentionMenu(menu, inputEl);
+    }
+
+    function attachMentionAutocomplete(textarea) {
+      if (!textarea) return;
+      textarea.addEventListener("input", () => updateMentionMenuForInput(textarea));
+      textarea.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && mentionState.activeInput === textarea) {
+          e.preventDefault();
+          closeMentionMenu();
+        }
+      });
+    }
+
+    function bindMentionMenuGlobalListeners() {
+      const menu = document.getElementById("mentionAutocompleteMenu");
+      if (!menu || menu.dataset.bound === "1") return;
+      menu.dataset.bound = "1";
+
+      // Inserción limpia solo al hacer clic/toque (sin preventDefault en touchstart para no bloquear scroll)
+      menu.addEventListener("click", (e) => {
+        const itemBtn = e.target.closest("[data-mention-idx]");
+        if (!itemBtn || !mentionState.activeInput) return;
+        const idx = Number.parseInt(itemBtn.dataset.mentionIdx, 10);
+        const picked = mentionState.items[idx];
+        const inp = mentionState.activeInput;
+        if (!picked || !inp) return;
+
+        const cursor = typeof inp.selectionStart === "number" ? inp.selectionStart : inp.value.length;
+        const before = inp.value.slice(0, mentionState.triggerStart);
+        const after = inp.value.slice(cursor);
+        const inserted = `${picked.insert} `;
+        inp.value = before + inserted + after;
+        const nextPos = before.length + inserted.length;
+        closeMentionMenu();
+        inp.focus();
+        inp.setSelectionRange(nextPos, nextPos);
+        inp.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+
+      // Cerrar ÚNICAMENTE si el usuario toca/hace clic fuera del textarea activo y fuera del menú
+      const handleOutsidePointer = (e) => {
+        if (!mentionState.activeInput) return;
+        if (menu.contains(e.target) || e.target === mentionState.activeInput) return;
+        closeMentionMenu();
+      };
+      document.addEventListener("click", handleOutsidePointer);
+      document.addEventListener("touchstart", handleOutsidePointer, { passive: true });
+    }
+
     function initWebhooksModule() {
+      bindMentionMenuGlobalListeners();
       const params = new URLSearchParams(window.location.search);
       const token = params.get("token");
       const customApi = params.get("api");
