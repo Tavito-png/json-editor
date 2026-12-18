@@ -2771,14 +2771,14 @@
       right: 0;
       bottom: 0;
       height: 62px;
-      padding: 6px 10px calc(6px + env(safe-area-inset-bottom, 0px));
+      padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
       background: rgba(15, 10, 23, 0.94);
       backdrop-filter: blur(20px);
       -webkit-backdrop-filter: blur(20px);
       border-top: 1px solid rgba(255, 255, 255, 0.1);
       z-index: 180;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
     }
     .mobile-nav-btn {
       display: flex;
@@ -3040,6 +3040,607 @@
       .styler-sub-popover.open .styler-popover-mobile-header {
         display: flex;
       }
+
+      /* Modo Webhooks & Embeds en móvil */
+      .topbar-mode-tabs {
+        display: none !important;
+      }
+      .guild-status-pill {
+        max-width: 120px;
+        padding: 3px 8px;
+        font-size: 11px;
+      }
+      .workspace[data-mobile-tab="webhooks"] .sidebar,
+      .workspace[data-mobile-tab="webhooks"] .inspector-shell {
+        display: none !important;
+      }
+      .workspace[data-mobile-tab="webhooks"] .webhooks-workspace {
+        display: flex !important;
+        flex-direction: column;
+        animation: tabFadeIn 200ms var(--ease-out-expo) both;
+      }
+      .wh-mobile-subtabs {
+        display: grid !important;
+      }
+      .wh-studio-grid {
+        grid-template-columns: 1fr !important;
+        padding: 12px 12px 92px !important;
+        gap: 14px !important;
+      }
+      .webhooks-workspace[data-wh-mobile-view="edit"] .wh-preview-col {
+        display: none !important;
+      }
+      .webhooks-workspace[data-wh-mobile-view="preview"] .wh-editor-col {
+        display: none !important;
+      }
+      .wh-send-bar {
+        padding: 10px 12px !important;
+      }
+    }
+
+    /* ==========================================================================
+       SECCIÓN WEBHOOKS & EMBEDS (CONECTADA A LA API DE JARDINERA)
+       ========================================================================== */
+    .topbar-mode-tabs {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 3px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      flex-shrink: 0;
+    }
+    .topbar-mode-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: none;
+      background: transparent;
+      color: var(--inspector-label);
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 180ms ease, color 180ms ease, box-shadow 180ms ease;
+      white-space: nowrap;
+    }
+    .topbar-mode-tab:hover {
+      color: var(--inspector-title);
+    }
+    .topbar-mode-tab.active {
+      background: linear-gradient(135deg, rgba(192, 132, 252, 0.3), rgba(168, 85, 247, 0.42));
+      color: #fff;
+      box-shadow: inset 0 0 0 1px rgba(192, 132, 252, 0.4);
+    }
+
+    .guild-status-pill {
+      display: none;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(52, 211, 153, 0.32);
+      color: #a7f3d0;
+      font-size: 11.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 210px;
+    }
+    .guild-status-pill.connected {
+      display: inline-flex;
+    }
+    .guild-status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #34d399;
+      box-shadow: 0 0 8px rgba(52, 211, 153, 0.9);
+      flex-shrink: 0;
+    }
+
+    /* Cambio de modo en Escritorio (> 860px) */
+    .webhooks-workspace {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+      min-width: 0;
+      height: 100%;
+      position: relative;
+      background:
+        radial-gradient(ellipse 68% 55% at 86% 12%, rgba(168, 85, 247, 0.14), transparent 64%),
+        radial-gradient(ellipse 58% 48% at 14% 88%, rgba(217, 70, 239, 0.08), transparent 62%),
+        linear-gradient(155deg, #0f0a17 0%, #150c22 52%, #1c102b 100%);
+    }
+    @media (min-width: 861px) {
+      .workspace[data-app-mode="webhooks"] .sidebar,
+      .workspace[data-app-mode="webhooks"] .inspector-shell {
+        display: none;
+      }
+      .workspace[data-app-mode="webhooks"] .webhooks-workspace {
+        display: flex;
+        animation: tabFadeIn 220ms var(--ease-out-expo) both;
+      }
+    }
+
+    .wh-mobile-subtabs {
+      display: none;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      padding: 10px 12px 2px;
+      flex-shrink: 0;
+    }
+    .wh-mobile-subtab {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 40px;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 11px;
+      background: rgba(15, 10, 24, 0.65);
+      color: var(--inspector-label);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease;
+    }
+    .wh-mobile-subtab.active {
+      background: linear-gradient(135deg, rgba(192, 132, 252, 0.28), rgba(168, 85, 247, 0.36));
+      border-color: var(--violet-light);
+      color: #fff;
+    }
+
+    .wh-scroll-area {
+      flex: 1;
+      overflow-y: auto;
+      min-height: 0;
+    }
+    .wh-studio-grid {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 24px 28px 34px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(320px, 0.95fr);
+      gap: 22px;
+      align-items: start;
+    }
+    .wh-editor-col {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      min-width: 0;
+    }
+    .wh-preview-col {
+      position: sticky;
+      top: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    /* Selector inteligente de Webhooks existentes con miniatura */
+    .wh-dropdown {
+      position: relative;
+    }
+    .wh-dropdown-trigger {
+      width: 100%;
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 12px;
+      background-color: var(--glass-input-bg);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      border-radius: 12px;
+      color: var(--inspector-title);
+      cursor: pointer;
+      text-align: left;
+      transition: border-color 180ms ease, box-shadow 180ms ease;
+    }
+    .wh-dropdown-trigger:hover {
+      border-color: rgba(192, 132, 252, 0.45);
+    }
+    .wh-dropdown-trigger:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .wh-trigger-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+      flex: 1;
+    }
+    .wh-trigger-name {
+      font-size: 13.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .wh-avatar-mini {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--violet-light), var(--violet-main));
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex-shrink: 0;
+      font-size: 11px;
+      font-weight: 700;
+      color: #fff;
+    }
+    .wh-avatar-mini img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .wh-dropdown-menu {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      right: 0;
+      z-index: 90;
+      background: rgba(20, 12, 32, 0.97);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(192, 132, 252, 0.28);
+      border-radius: 14px;
+      padding: 6px;
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.62);
+      max-height: 260px;
+      overflow-y: auto;
+      display: none;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .wh-dropdown-menu.open {
+      display: flex;
+      animation: tabFadeIn 160ms var(--ease-out-expo) both;
+    }
+    .wh-option {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      width: 100%;
+      min-height: 40px;
+      padding: 7px 10px;
+      border: none;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--inspector-title);
+      font-size: 13px;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 150ms ease;
+    }
+    .wh-option:hover {
+      background: rgba(168, 85, 247, 0.2);
+    }
+    .wh-option.active {
+      background: rgba(168, 85, 247, 0.28);
+      box-shadow: inset 0 0 0 1px rgba(192, 132, 252, 0.4);
+    }
+    .wh-option-create {
+      color: var(--violet-light);
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      margin-top: 3px;
+      padding-top: 9px;
+    }
+
+    /* Perfiles rápidos de identidad */
+    .wh-profiles-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+      margin-top: 6px;
+    }
+    .wh-profile-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 8px 4px 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      color: var(--inspector-title);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 160ms ease, border-color 160ms ease, transform 140ms ease;
+    }
+    .wh-profile-pill:hover {
+      background: rgba(168, 85, 247, 0.2);
+      border-color: rgba(192, 132, 252, 0.45);
+    }
+    .wh-profile-pill:active {
+      transform: scale(0.96);
+    }
+
+    /* Barra de formato rápido para descripción */
+    .md-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-bottom: 4px;
+    }
+    .md-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--inspector-title);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 160ms ease, border-color 160ms ease, transform 140ms ease;
+    }
+    .md-btn:hover {
+      background: rgba(168, 85, 247, 0.22);
+      border-color: rgba(192, 132, 252, 0.45);
+    }
+    .md-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* Editor de Fields del Embed */
+    .embed-fields-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .embed-field-card {
+      padding: 12px 13px;
+      border-radius: 12px;
+      background: var(--glass-surface);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .embed-field-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* Vista previa en vivo estilo Discord */
+    .discord-preview-stage {
+      background: #313338;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 16px;
+      padding: 18px 16px;
+      color: #DBDEE1;
+      font-size: 14px;
+      line-height: 1.4;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.4);
+    }
+    .discord-preview-msg {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+    .discord-preview-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: #5865F2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex-shrink: 0;
+      font-weight: 700;
+      color: #fff;
+      font-size: 15px;
+    }
+    .discord-preview-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .discord-preview-body {
+      min-width: 0;
+      flex: 1;
+    }
+    .discord-preview-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 3px;
+    }
+    .discord-preview-username {
+      font-weight: 600;
+      font-size: 15px;
+      color: #F2F3F5;
+    }
+    .discord-app-tag {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      background: #5865F2;
+      color: #fff;
+      padding: 1px 5px;
+      border-radius: 4px;
+      line-height: 1.35;
+    }
+    .discord-preview-time {
+      font-size: 11px;
+      color: #949BA4;
+    }
+    .discord-preview-content {
+      color: #DBDEE1;
+      word-break: break-word;
+      white-space: pre-wrap;
+      margin-bottom: 8px;
+    }
+    .discord-preview-content code,
+    .discord-embed-desc code,
+    .discord-embed-field-val code {
+      background: #1E1F22;
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+    }
+    .discord-preview-content a,
+    .discord-embed-desc a,
+    .discord-embed-field-val a {
+      color: #00A8FC;
+      text-decoration: none;
+    }
+    .discord-preview-content a:hover,
+    .discord-embed-desc a:hover {
+      text-decoration: underline;
+    }
+    .discord-embed {
+      background: #2B2D31;
+      border-left: 4px solid #5865F2;
+      border-radius: 4px;
+      padding: 12px 14px;
+      max-width: 520px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .discord-embed-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .discord-embed-main {
+      min-width: 0;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .discord-embed-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #F2F3F5;
+      word-break: break-word;
+    }
+    .discord-embed-desc {
+      font-size: 13.5px;
+      color: #DBDEE1;
+      word-break: break-word;
+      white-space: pre-wrap;
+    }
+    .discord-embed-thumb {
+      width: 72px;
+      height: 72px;
+      border-radius: 6px;
+      object-fit: cover;
+      flex-shrink: 0;
+      background: #1E1F22;
+    }
+    .discord-embed-fields {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 8px;
+      margin-top: 2px;
+    }
+    .discord-embed-field {
+      grid-column: span 12;
+      min-width: 0;
+    }
+    .discord-embed-field.inline {
+      grid-column: span 4;
+    }
+    .discord-embed-field-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: #F2F3F5;
+      margin-bottom: 2px;
+      word-break: break-word;
+    }
+    .discord-embed-field-val {
+      font-size: 13px;
+      color: #DBDEE1;
+      word-break: break-word;
+      white-space: pre-wrap;
+    }
+    .discord-embed-image {
+      width: 100%;
+      max-height: 280px;
+      object-fit: cover;
+      border-radius: 6px;
+      margin-top: 2px;
+      background: #1E1F22;
+    }
+    .discord-embed-footer {
+      font-size: 11.5px;
+      color: #949BA4;
+      margin-top: 2px;
+      word-break: break-word;
+    }
+
+    /* Barra fija de Enviar a Discord */
+    .wh-send-bar {
+      flex-shrink: 0;
+      padding: 12px 24px;
+      background: rgba(15, 10, 23, 0.9);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-top: 1px solid rgba(255, 255, 255, 0.09);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      z-index: 35;
+    }
+    .wh-send-result {
+      font-size: 12.5px;
+      color: var(--inspector-label);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1;
+    }
+    .wh-send-result.success {
+      color: #6ee7b7;
+    }
+    .wh-send-result.error {
+      color: #fda4af;
+    }
+    .wh-send-link {
+      color: var(--violet-light);
+      font-weight: 700;
+      text-decoration: underline;
+    }
+    .wh-spinner {
+      width: 14px;
+      height: 14px;
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: whSpin 0.65s linear infinite;
+    }
+    @keyframes whSpin {
+      to { transform: rotate(360deg); }
     }
   </style>
 </head>
@@ -3051,8 +3652,23 @@
   <header class="topbar">
     <div class="topbar-brand">
       <div class="brand-logo">{}</div>
-      <span class="brand-title">JSON Server Editor</span>
-      <span class="brand-badge">Discord Templates</span>
+      <span class="brand-title">Jardinera</span>
+      <span class="brand-badge">JSON Server Editor</span>
+      <span class="guild-status-pill" id="guildStatusPill" title="Servidor conectado mediante token de /panel">
+        <span class="guild-status-dot"></span>
+        <span id="guildStatusName">Conectado</span>
+      </span>
+    </div>
+
+    <div class="topbar-mode-tabs" id="topbarModeTabs" role="tablist">
+      <button type="button" class="topbar-mode-tab active" data-app-mode-btn="templates" role="tab">
+        <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="9" x2="20" y2="9"/><line x1="4" y1="15" x2="20" y2="15"/><line x1="10" y1="3" x2="8" y2="21"/><line x1="16" y1="3" x2="14" y2="21"/></svg>
+        Plantillas
+      </button>
+      <button type="button" class="topbar-mode-tab" data-app-mode-btn="webhooks" role="tab">
+        <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        Webhooks &amp; Embeds
+      </button>
     </div>
 
     <div class="topbar-actions">
@@ -3108,7 +3724,7 @@
   <!-- ========================================================================
        LAYOUT PRINCIPAL DE 2 COLUMNAS
        ======================================================================== -->
-  <main class="workspace" id="workspaceRoot" data-mobile-tab="servidor">
+  <main class="workspace" id="workspaceRoot" data-app-mode="templates" data-mobile-tab="servidor">
     <!-- PANEL IZQUIERDO: Vista previa en vivo de Discord -->
     <aside class="sidebar" id="discordPreview">
       <!-- Renderizado dinámicamente por renderPreview() -->
@@ -3129,6 +3745,36 @@
         <!-- Renderizado dinámicamente por renderDeleteChannelsSection() -->
       </div>
     </div>
+
+    <!-- SECCIÓN: WEBHOOKS & EMBEDS -->
+    <section class="webhooks-workspace" id="webhooksWorkspace" data-wh-mobile-view="edit">
+      <!-- Sub-pestañas en móvil: Editar | Vista previa -->
+      <div class="wh-mobile-subtabs" id="whMobileSubtabs">
+        <button type="button" class="wh-mobile-subtab active" data-wh-view-btn="edit">
+          <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+          Editar
+        </button>
+        <button type="button" class="wh-mobile-subtab" data-wh-view-btn="preview">
+          <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          Vista previa
+        </button>
+      </div>
+
+      <div class="wh-scroll-area" id="whScrollArea">
+        <!-- Renderizado dinámicamente por renderWebhooksStudio() -->
+      </div>
+
+      <!-- Barra fija inferior: Enviar a Discord -->
+      <div class="wh-send-bar" id="whSendBar">
+        <div class="wh-send-result" id="whSendResult">
+          <span>Listo para redactar y enviar tu mensaje.</span>
+        </div>
+        <button type="button" class="btn btn-primary" id="btnWhSend" disabled>
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          <span>Enviar a Discord</span>
+        </button>
+      </div>
+    </section>
   </main>
 
   <!-- Barra de navegación inferior fija para móvil (<= 860px) -->
@@ -3145,6 +3791,10 @@
       <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
       <span>Eliminar</span>
       <span class="mobile-nav-badge" id="mobileDeleteBadge" style="display:none;">0</span>
+    </button>
+    <button type="button" class="mobile-nav-btn" data-mobile-tab-btn="webhooks">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+      <span>Webhooks</span>
     </button>
   </nav>
 
@@ -8041,6 +8691,962 @@
           }
         }
       });
+
+      // Selector de modo en Barra Superior (Plantillas | Webhooks & Embeds)
+      document.getElementById("topbarModeTabs").addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-app-mode-btn]");
+        if (!btn) return;
+        setAppMode(btn.dataset.appModeBtn);
+      });
+
+      // Sub-pestañas en móvil dentro de Webhooks (Editar | Vista previa)
+      document.getElementById("whMobileSubtabs").addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-wh-view-btn]");
+        if (!btn) return;
+        const view = btn.dataset.whViewBtn;
+        const ws = document.getElementById("webhooksWorkspace");
+        if (ws) ws.dataset.whMobileView = view;
+        document.querySelectorAll("[data-wh-view-btn]").forEach((b) => {
+          b.classList.toggle("active", b.dataset.whViewBtn === view);
+        });
+      });
+
+      // Botón fijo "Enviar a Discord"
+      document.getElementById("btnWhSend").addEventListener("click", sendWebhookMessage);
+
+      // Cerrar dropdown de webhooks al hacer clic fuera
+      document.addEventListener("click", (e) => {
+        const menu = document.getElementById("whDropdownMenu");
+        if (menu && !e.target.closest("#whCustomDropdown")) {
+          menu.classList.remove("open");
+        }
+      });
+    }
+
+    /* ==========================================================================
+       8B. MÓDULO WEBHOOKS & EMBEDS (CONECTADO A LA API DE JARDINERA)
+       ========================================================================== */
+    const WH_PROFILES_STORAGE_KEY = "jardinera_webhook_profiles_v1";
+
+    function loadWebhookProfiles() {
+      try {
+        const raw = localStorage.getItem(WH_PROFILES_STORAGE_KEY);
+        const parsed = JSON.parse(raw || "[]");
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveWebhookProfiles(profiles) {
+      try {
+        localStorage.setItem(WH_PROFILES_STORAGE_KEY, JSON.stringify(profiles));
+      } catch {}
+    }
+
+    const webhookState = {
+      token: "",
+      apiBase: "",
+      connected: false,
+      loadingInfo: false,
+      infoError: "",
+      guildName: "",
+      channelsByCategory: [],
+      selectedChannelId: "",
+      loadingWebhooks: false,
+      webhooksError: "",
+      channelWebhooks: [],
+      selectedWebhookId: "__new__",
+      customUsernameEdited: false,
+      customAvatarEdited: false,
+      profiles: loadWebhookProfiles(),
+      sending: false,
+      lastSendStatus: { type: "idle", message: "Listo para redactar y enviar tu mensaje.", url: "" },
+      form: {
+        username: "Jardinera",
+        avatar_url: "",
+        content: "",
+        title: "Anuncio del Servidor",
+        description: "Usa **negrita**, *cursiva*, `código` o [enlaces](https://discord.com) para dar estilo a tu mensaje.",
+        color: "#A855F7",
+        image_url: "",
+        thumbnail_url: "",
+        footer_text: "",
+        fields: []
+      }
+    };
+
+    function setAppMode(mode) {
+      const root = document.getElementById("workspaceRoot");
+      if (root) root.dataset.appMode = mode;
+      document.querySelectorAll("[data-app-mode-btn]").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.appModeBtn === mode);
+      });
+      if (mode === "webhooks") {
+        renderWebhookLivePreview();
+      }
+    }
+
+    function buildApiUrl(path, params = {}) {
+      const q = new URLSearchParams();
+      Object.entries(params).forEach(([k, v]) => {
+        if (v !== undefined && v !== null && String(v) !== "") q.set(k, String(v));
+      });
+      if (webhookState.token) q.set("token", webhookState.token);
+      const qs = q.toString();
+      return `${webhookState.apiBase}${path}${qs ? `?${qs}` : ""}`;
+    }
+
+    function buildApiHeaders(isJson = false) {
+      const headers = {};
+      if (webhookState.token) headers["Authorization"] = `Bearer ${webhookState.token}`;
+      if (isJson) headers["Content-Type"] = "application/json";
+      return headers;
+    }
+
+    function normalizeApiChannels(data) {
+      const grouped = [];
+      const rawCats = data?.categories || data?.categorias;
+      if (Array.isArray(rawCats) && rawCats.length > 0) {
+        rawCats.forEach((cat) => {
+          const catName = String(cat?.name ?? cat?.nombre ?? "Sin categoría");
+          const chs = (cat?.channels || cat?.canales || [])
+            .filter((c) => {
+              const t = String(c?.type ?? c?.tipo ?? "text").toLowerCase();
+              return t !== "voice" && t !== "voz" && t !== "category";
+            })
+            .map((c) => ({
+              id: String(c.id),
+              name: String(c.name ?? c.nombre ?? "canal")
+            }));
+          if (chs.length > 0) grouped.push({ name: catName, channels: chs });
+        });
+        return grouped;
+      }
+
+      const flat = data?.channels || data?.canales;
+      if (Array.isArray(flat) && flat.length > 0) {
+        const map = new Map();
+        flat.forEach((c) => {
+          const t = String(c?.type ?? c?.tipo ?? "text").toLowerCase();
+          if (t === "voice" || t === "voz" || t === "category") return;
+          const catName = String(c?.category ?? c?.categoria ?? c?.category_name ?? "Canales");
+          if (!map.has(catName)) map.set(catName, []);
+          map.get(catName).push({
+            id: String(c.id),
+            name: String(c.name ?? c.nombre ?? "canal")
+          });
+        });
+        map.forEach((channels, name) => grouped.push({ name, channels }));
+      }
+      return grouped;
+    }
+
+    function updateGuildStatusPill() {
+      const pill = document.getElementById("guildStatusPill");
+      const nameEl = document.getElementById("guildStatusName");
+      if (!pill || !nameEl) return;
+      if (webhookState.connected && webhookState.guildName) {
+        nameEl.textContent = webhookState.guildName;
+        pill.classList.add("connected");
+      } else {
+        pill.classList.remove("connected");
+      }
+    }
+
+    async function fetchBotInfo() {
+      if (!webhookState.token) return;
+      webhookState.loadingInfo = true;
+      webhookState.infoError = "";
+      renderWebhooksStudio();
+
+      try {
+        const res = await fetch(buildApiUrl("/api/info"), { headers: buildApiHeaders(false) });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data?.error || data?.detail || data?.message || `Error HTTP ${res.status}`);
+        }
+        webhookState.connected = true;
+        webhookState.guildName = String(
+          data?.guild_name || data?.server_name || data?.servidor?.nombre || data?.guild?.name || data?.name || "Servidor conectado"
+        );
+        webhookState.channelsByCategory = normalizeApiChannels(data);
+        updateGuildStatusPill();
+
+        const firstChannel = webhookState.channelsByCategory[0]?.channels?.[0];
+        if (firstChannel && !webhookState.selectedChannelId) {
+          webhookState.selectedChannelId = firstChannel.id;
+          renderWebhooksStudio();
+          await fetchChannelWebhooks(firstChannel.id);
+        } else {
+          renderWebhooksStudio();
+        }
+      } catch (err) {
+        webhookState.connected = false;
+        webhookState.infoError = err.message || "No se pudo conectar con la API del bot.";
+        updateGuildStatusPill();
+        renderWebhooksStudio();
+      } finally {
+        webhookState.loadingInfo = false;
+        updateWebhookSendBar();
+      }
+    }
+
+    async function fetchChannelWebhooks(channelId) {
+      if (!webhookState.token || !channelId) return;
+      webhookState.loadingWebhooks = true;
+      webhookState.webhooksError = "";
+      webhookState.channelWebhooks = [];
+      webhookState.selectedWebhookId = "__new__";
+      renderWebhookSelectorOnly();
+
+      try {
+        const res = await fetch(buildApiUrl("/api/webhooks", { channel_id: channelId }), {
+          headers: buildApiHeaders(false)
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data?.error || data?.detail || data?.message || `Error HTTP ${res.status}`);
+        }
+        const list = Array.isArray(data) ? data : (Array.isArray(data?.webhooks) ? data.webhooks : []);
+        webhookState.channelWebhooks = list.map((w) => ({
+          id: String(w.id),
+          name: String(w.name ?? w.nombre ?? "Webhook"),
+          avatar_url: String(w.avatar_url ?? w.avatar ?? "")
+        }));
+
+        if (webhookState.channelWebhooks.length > 0) {
+          selectChannelWebhook(webhookState.channelWebhooks[0].id);
+        } else {
+          webhookState.selectedWebhookId = "__new__";
+          renderWebhookSelectorOnly();
+        }
+      } catch (err) {
+        webhookState.webhooksError = err.message || "No se pudieron cargar los webhooks del canal.";
+        renderWebhookSelectorOnly();
+      } finally {
+        webhookState.loadingWebhooks = false;
+        renderWebhookSelectorOnly();
+        updateWebhookSendBar();
+      }
+    }
+
+    function selectChannelWebhook(webhookId) {
+      webhookState.selectedWebhookId = webhookId;
+      if (webhookId !== "__new__") {
+        const found = webhookState.channelWebhooks.find((w) => w.id === webhookId);
+        if (found) {
+          if (!webhookState.customUsernameEdited) {
+            webhookState.form.username = found.name;
+            const uIn = document.getElementById("whInputUsername");
+            if (uIn) uIn.value = found.name;
+          }
+          if (!webhookState.customAvatarEdited && found.avatar_url) {
+            webhookState.form.avatar_url = found.avatar_url;
+            const aIn = document.getElementById("whInputAvatar");
+            if (aIn) aIn.value = found.avatar_url;
+          }
+        }
+      }
+      renderWebhookSelectorOnly();
+      renderWebhookLivePreview();
+    }
+
+    function renderDiscordMarkdown(rawText) {
+      let safe = escapeHtml(rawText || "");
+      // Enlaces [texto](https://...)
+      safe = safe.replace(
+        /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,
+        `<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>`
+      );
+      // Código inline `texto`
+      safe = safe.replace(/`([^`]+)`/g, "<code>$1</code>");
+      // Negrita **texto**
+      safe = safe.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+      // Cursiva *texto*
+      safe = safe.replace(/(^|[^*])\*([^*]+)\*(?!\*)/g, "$1<em>$2</em>");
+      return safe;
+    }
+
+    function wrapTextareaSelection(textarea, prefix, suffix, placeholder) {
+      if (!textarea) return;
+      const start = textarea.selectionStart ?? textarea.value.length;
+      const end = textarea.selectionEnd ?? textarea.value.length;
+      const selected = textarea.value.slice(start, end) || placeholder;
+      const replacement = `${prefix}${selected}${suffix}`;
+      textarea.value = textarea.value.slice(0, start) + replacement + textarea.value.slice(end);
+      textarea.focus();
+      const selStart = start + prefix.length;
+      textarea.setSelectionRange(selStart, selStart + selected.length);
+      textarea.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+
+    function buildWebhookPayload() {
+      const f = webhookState.form;
+      const cleanFields = (f.fields || [])
+        .filter((fld) => String(fld.name || "").trim() || String(fld.value || "").trim())
+        .map((fld) => ({
+          name: String(fld.name || "\u200b").trim() || "\u200b",
+          value: String(fld.value || "\u200b").trim() || "\u200b",
+          inline: Boolean(fld.inline)
+        }));
+
+      const hasEmbed = Boolean(
+        String(f.title || "").trim() ||
+        String(f.description || "").trim() ||
+        String(f.image_url || "").trim() ||
+        String(f.thumbnail_url || "").trim() ||
+        String(f.footer_text || "").trim() ||
+        cleanFields.length > 0
+      );
+
+      let embed = null;
+      if (hasEmbed) {
+        embed = {
+          color: normalizeHexColor(f.color)
+        };
+        if (String(f.title || "").trim()) embed.title = String(f.title).trim();
+        if (String(f.description || "").trim()) embed.description = String(f.description);
+        if (String(f.image_url || "").trim()) embed.image = String(f.image_url).trim();
+        if (String(f.thumbnail_url || "").trim()) embed.thumbnail = String(f.thumbnail_url).trim();
+        if (String(f.footer_text || "").trim()) embed.footer = String(f.footer_text).trim();
+        if (cleanFields.length > 0) embed.fields = cleanFields;
+      }
+
+      return {
+        token: webhookState.token,
+        channel_id: webhookState.selectedChannelId,
+        webhook_id: webhookState.selectedWebhookId === "__new__" ? null : webhookState.selectedWebhookId,
+        create_new: webhookState.selectedWebhookId === "__new__",
+        username: String(f.username || "").trim() || undefined,
+        avatar_url: String(f.avatar_url || "").trim() || undefined,
+        content: String(f.content || "").trim() || undefined,
+        embed
+      };
+    }
+
+    async function sendWebhookMessage() {
+      if (webhookState.sending) return;
+      if (!webhookState.token || !webhookState.connected) {
+        showToast("Abre el editor desde /panel en Discord para enviar mensajes", "error");
+        return;
+      }
+      if (!webhookState.selectedChannelId) {
+        showToast("Selecciona un canal de destino primero", "error");
+        return;
+      }
+
+      const payload = buildWebhookPayload();
+      if (!payload.content && !payload.embed) {
+        showToast("Escribe un mensaje o rellena al menos un campo del Embed", "error");
+        return;
+      }
+
+      webhookState.sending = true;
+      webhookState.lastSendStatus = { type: "idle", message: "Enviando mensaje a Discord...", url: "" };
+      updateWebhookSendBar();
+
+      try {
+        let res = await fetch(buildApiUrl("/api/webhooks/send"), {
+          method: "POST",
+          headers: buildApiHeaders(true),
+          body: JSON.stringify(payload)
+        });
+        if (res.status === 404) {
+          res = await fetch(buildApiUrl("/api/send"), {
+            method: "POST",
+            headers: buildApiHeaders(true),
+            body: JSON.stringify(payload)
+          });
+        }
+
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data?.error || data?.detail || data?.message || `Error HTTP ${res.status}`);
+        }
+
+        const msgUrl = String(data?.message_url || data?.jump_url || data?.url || "");
+        webhookState.lastSendStatus = {
+          type: "success",
+          message: "Mensaje enviado correctamente.",
+          url: msgUrl
+        };
+        showToast("Mensaje enviado a Discord", "success");
+
+        // Si se creó un nuevo webhook, recargar la lista de webhooks del canal
+        if (payload.create_new) {
+          fetchChannelWebhooks(webhookState.selectedChannelId);
+        }
+      } catch (err) {
+        const errMsg = err.message || "Error al enviar el mensaje a Discord.";
+        webhookState.lastSendStatus = { type: "error", message: errMsg, url: "" };
+        showToast(errMsg, "error", { duration: 4000 });
+      } finally {
+        webhookState.sending = false;
+        updateWebhookSendBar();
+      }
+    }
+
+    function updateWebhookSendBar() {
+      const btn = document.getElementById("btnWhSend");
+      const resEl = document.getElementById("whSendResult");
+      if (!btn || !resEl) return;
+
+      const canSend = Boolean(webhookState.token && webhookState.connected && webhookState.selectedChannelId && !webhookState.sending);
+      btn.disabled = !canSend;
+      btn.innerHTML = webhookState.sending
+        ? `<span class="wh-spinner"></span><span>Enviando...</span>`
+        : `${svgIcon("sparkles")}<span>Enviar a Discord</span>`;
+
+      const st = webhookState.lastSendStatus;
+      resEl.className = `wh-send-result ${st.type !== "idle" ? st.type : ""}`;
+      if (!webhookState.token) {
+        resEl.innerHTML = `${svgIcon("info", "icon-sm")}<span>Abre desde <code>/panel</code> en Discord para habilitar el envío directo.</span>`;
+      } else if (st.type === "success") {
+        resEl.innerHTML = `${svgIcon("checkCircle", "icon-sm")}<span>${escapeHtml(st.message)}${st.url ? ` <a class="wh-send-link" href="${escapeHtml(st.url)}" target="_blank" rel="noopener noreferrer">Abrir en Discord</a>` : ""}</span>`;
+      } else if (st.type === "error") {
+        resEl.innerHTML = `${svgIcon("alertCircle", "icon-sm")}<span>${escapeHtml(st.message)}</span>`;
+      } else {
+        resEl.innerHTML = `<span>${escapeHtml(st.message)}</span>`;
+      }
+    }
+
+    function renderWebhookSelectorOnly() {
+      const slot = document.getElementById("whSelectorSlot");
+      if (!slot) return;
+
+      const selectedWh = webhookState.channelWebhooks.find((w) => w.id === webhookState.selectedWebhookId);
+      const triggerLabel = webhookState.loadingWebhooks
+        ? "Cargando webhooks del canal..."
+        : selectedWh
+          ? selectedWh.name
+          : "+ Crear nuevo webhook en este canal";
+
+      const renderMiniAvatar = (name, url) => {
+        const init = escapeHtml(getServerInitials(name || "WH"));
+        if (!url) return `<span class="wh-avatar-mini">${init}</span>`;
+        return `<span class="wh-avatar-mini"><img src="${escapeHtml(url)}" alt="" data-initials="${init}" onerror="this.replaceWith(document.createTextNode(this.dataset.initials))" /></span>`;
+      };
+
+      slot.innerHTML = `
+        <div class="wh-dropdown" id="whCustomDropdown">
+          <button type="button" class="wh-dropdown-trigger" id="whDropdownTrigger" ${(!webhookState.connected || !webhookState.selectedChannelId || webhookState.loadingWebhooks) ? "disabled" : ""}>
+            <span class="wh-trigger-left">
+              ${selectedWh ? renderMiniAvatar(selectedWh.name, selectedWh.avatar_url) : `<span class="wh-avatar-mini">${svgIcon("plus", "icon-sm")}</span>`}
+              <span class="wh-trigger-name">${escapeHtml(triggerLabel)}</span>
+            </span>
+            ${svgIcon("chevronDown", "icon-sm")}
+          </button>
+          <div class="wh-dropdown-menu" id="whDropdownMenu">
+            ${webhookState.channelWebhooks.map((w) => `
+              <button type="button" class="wh-option ${w.id === webhookState.selectedWebhookId ? "active" : ""}" data-wh-pick="${escapeHtml(w.id)}">
+                ${renderMiniAvatar(w.name, w.avatar_url)}
+                <span>${escapeHtml(w.name)}</span>
+              </button>
+            `).join("")}
+            <button type="button" class="wh-option wh-option-create ${webhookState.selectedWebhookId === "__new__" ? "active" : ""}" data-wh-pick="__new__">
+              <span class="wh-avatar-mini">${svgIcon("plus", "icon-sm")}</span>
+              <span>+ Crear nuevo webhook en este canal</span>
+            </button>
+          </div>
+        </div>
+        ${webhookState.webhooksError ? `<div class="form-help" style="color:#fda4af;margin-top:4px;">${escapeHtml(webhookState.webhooksError)}</div>` : ""}
+      `;
+
+      const trigger = document.getElementById("whDropdownTrigger");
+      const menu = document.getElementById("whDropdownMenu");
+      if (trigger && menu) {
+        trigger.addEventListener("click", (e) => {
+          e.stopPropagation();
+          menu.classList.toggle("open");
+        });
+        menu.addEventListener("click", (e) => {
+          const opt = e.target.closest("[data-wh-pick]");
+          if (!opt) return;
+          menu.classList.remove("open");
+          selectChannelWebhook(opt.dataset.whPick);
+        });
+      }
+    }
+
+    function renderWebhookProfilesOnly() {
+      const slot = document.getElementById("whProfilesRow");
+      if (!slot) return;
+
+      const profiles = webhookState.profiles || [];
+      if (profiles.length === 0) {
+        slot.innerHTML = `<span class="form-help" style="font-style:italic;">Sin perfiles guardados aún.</span>`;
+        return;
+      }
+
+      slot.innerHTML = profiles.map((p, idx) => {
+        const init = escapeHtml(getServerInitials(p.name || "P"));
+        const avatarHtml = p.avatar_url
+          ? `<span class="wh-avatar-mini"><img src="${escapeHtml(p.avatar_url)}" alt="" data-initials="${init}" onerror="this.replaceWith(document.createTextNode(this.dataset.initials))" /></span>`
+          : `<span class="wh-avatar-mini">${init}</span>`;
+        return `
+          <span class="wh-profile-pill" data-wh-load-profile="${idx}" title="Cargar perfil">
+            ${avatarHtml}
+            <span>${escapeHtml(p.name || "Perfil")}</span>
+            <button type="button" class="chip-remove" data-wh-del-profile="${idx}" title="Eliminar perfil">${svgIcon("x", "icon-sm")}</button>
+          </span>
+        `;
+      }).join("");
+
+      slot.querySelectorAll("[data-wh-load-profile]").forEach((pill) => {
+        pill.addEventListener("click", (e) => {
+          if (e.target.closest("[data-wh-del-profile]")) return;
+          const idx = Number.parseInt(pill.dataset.whLoadProfile, 10);
+          const prof = webhookState.profiles[idx];
+          if (!prof) return;
+          webhookState.form.username = prof.name || "";
+          webhookState.form.avatar_url = prof.avatar_url || "";
+          webhookState.customUsernameEdited = true;
+          webhookState.customAvatarEdited = true;
+          const uIn = document.getElementById("whInputUsername");
+          const aIn = document.getElementById("whInputAvatar");
+          if (uIn) uIn.value = webhookState.form.username;
+          if (aIn) aIn.value = webhookState.form.avatar_url;
+          renderWebhookLivePreview();
+          showToast(`Perfil "${prof.name}" cargado`, "success");
+        });
+      });
+
+      slot.querySelectorAll("[data-wh-del-profile]").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const idx = Number.parseInt(btn.dataset.whDelProfile, 10);
+          webhookState.profiles.splice(idx, 1);
+          saveWebhookProfiles(webhookState.profiles);
+          renderWebhookProfilesOnly();
+        });
+      });
+    }
+
+    function renderWebhookFieldsOnly() {
+      const slot = document.getElementById("whFieldsList");
+      if (!slot) return;
+      const fields = webhookState.form.fields || [];
+
+      if (fields.length === 0) {
+        slot.innerHTML = `<span class="form-help" style="font-style:italic;">No hay fields añadidos.</span>`;
+        return;
+      }
+
+      slot.innerHTML = fields.map((fld, idx) => `
+        <div class="embed-field-card" data-wh-field-idx="${idx}">
+          <div class="embed-field-top">
+            <span class="form-label" style="margin:0;">Campo #${idx + 1}</span>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--inspector-label);cursor:pointer;">
+                <span>Inline</span>
+                <span class="switch" style="width:36px;height:20px;">
+                  <input type="checkbox" data-wh-fld-inline="${idx}" ${fld.inline ? "checked" : ""} />
+                  <span class="switch-slider"></span>
+                </span>
+              </label>
+              <button type="button" class="btn btn-danger-outline btn-sm" data-wh-fld-remove="${idx}" style="padding:4px 8px;">${svgIcon("x", "icon-sm")}</button>
+            </div>
+          </div>
+          <div class="form-grid" style="gap:10px;">
+            <input type="text" class="input" data-wh-fld-name="${idx}" placeholder="Nombre del campo" value="${escapeHtml(fld.name)}" />
+            <input type="text" class="input" data-wh-fld-val="${idx}" placeholder="Valor del campo" value="${escapeHtml(fld.value)}" />
+          </div>
+        </div>
+      `).join("");
+
+      slot.querySelectorAll("[data-wh-fld-name]").forEach((inp) => {
+        inp.addEventListener("input", (e) => {
+          const idx = Number.parseInt(inp.dataset.whFldName, 10);
+          webhookState.form.fields[idx].name = e.target.value;
+          renderWebhookLivePreview();
+        });
+      });
+      slot.querySelectorAll("[data-wh-fld-val]").forEach((inp) => {
+        inp.addEventListener("input", (e) => {
+          const idx = Number.parseInt(inp.dataset.whFldVal, 10);
+          webhookState.form.fields[idx].value = e.target.value;
+          renderWebhookLivePreview();
+        });
+      });
+      slot.querySelectorAll("[data-wh-fld-inline]").forEach((cb) => {
+        cb.addEventListener("change", (e) => {
+          const idx = Number.parseInt(cb.dataset.whFldInline, 10);
+          webhookState.form.fields[idx].inline = e.target.checked;
+          renderWebhookLivePreview();
+        });
+      });
+      slot.querySelectorAll("[data-wh-fld-remove]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const idx = Number.parseInt(btn.dataset.whFldRemove, 10);
+          webhookState.form.fields.splice(idx, 1);
+          renderWebhookFieldsOnly();
+          renderWebhookLivePreview();
+        });
+      });
+    }
+
+    function renderWebhookLivePreview() {
+      const stage = document.getElementById("whLivePreviewStage");
+      if (!stage) return;
+
+      const f = webhookState.form;
+      const displayName = String(f.username || "").trim() || "Jardinera";
+      const avatarInitials = escapeHtml(getServerInitials(displayName));
+      const avatarUrl = String(f.avatar_url || "").trim();
+      const avatarMarkup = avatarUrl
+        ? `<img src="${escapeHtml(avatarUrl)}" alt="Avatar" data-initials="${avatarInitials}" onerror="this.replaceWith(document.createTextNode(this.dataset.initials))" />`
+        : avatarInitials;
+
+      const colorHex = normalizeHexColor(f.color);
+      const validFields = (f.fields || []).filter((fld) => String(fld.name || "").trim() || String(fld.value || "").trim());
+      const hasEmbed = Boolean(
+        String(f.title || "").trim() ||
+        String(f.description || "").trim() ||
+        String(f.image_url || "").trim() ||
+        String(f.thumbnail_url || "").trim() ||
+        String(f.footer_text || "").trim() ||
+        validFields.length > 0
+      );
+
+      stage.innerHTML = `
+        <div class="discord-preview-msg">
+          <div class="discord-preview-avatar">${avatarMarkup}</div>
+          <div class="discord-preview-body">
+            <div class="discord-preview-meta">
+              <span class="discord-preview-username">${escapeHtml(displayName)}</span>
+              <span class="discord-app-tag">APP</span>
+              <span class="discord-preview-time">Hoy a las 12:00</span>
+            </div>
+            ${String(f.content || "").trim() ? `<div class="discord-preview-content">${renderDiscordMarkdown(f.content)}</div>` : ""}
+            ${hasEmbed ? `
+              <div class="discord-embed" style="border-left-color: ${colorHex};">
+                <div class="discord-embed-top">
+                  <div class="discord-embed-main">
+                    ${String(f.title || "").trim() ? `<div class="discord-embed-title">${escapeHtml(f.title)}</div>` : ""}
+                    ${String(f.description || "").trim() ? `<div class="discord-embed-desc">${renderDiscordMarkdown(f.description)}</div>` : ""}
+                  </div>
+                  ${String(f.thumbnail_url || "").trim() ? `<img class="discord-embed-thumb" src="${escapeHtml(f.thumbnail_url.trim())}" alt="Miniatura" onerror="this.style.display='none'" />` : ""}
+                </div>
+                ${validFields.length > 0 ? `
+                  <div class="discord-embed-fields">
+                    ${validFields.map((fld) => `
+                      <div class="discord-embed-field ${fld.inline ? "inline" : ""}">
+                        <div class="discord-embed-field-name">${escapeHtml(fld.name || "\u200b")}</div>
+                        <div class="discord-embed-field-val">${renderDiscordMarkdown(fld.value || "\u200b")}</div>
+                      </div>
+                    `).join("")}
+                  </div>
+                ` : ""}
+                ${String(f.image_url || "").trim() ? `<img class="discord-embed-image" src="${escapeHtml(f.image_url.trim())}" alt="Imagen" onerror="this.style.display='none'" />` : ""}
+                ${String(f.footer_text || "").trim() ? `<div class="discord-embed-footer">${escapeHtml(f.footer_text)}</div>` : ""}
+              </div>
+            ` : (!String(f.content || "").trim() ? `<div class="form-help" style="font-style:italic;">Escribe un mensaje o configura el Embed para ver la vista previa.</div>` : "")}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderWebhooksStudio() {
+      const container = document.getElementById("whScrollArea");
+      if (!container) return;
+
+      const f = webhookState.form;
+      const colorHex = normalizeHexColor(f.color);
+      const cats = webhookState.channelsByCategory || [];
+
+      container.innerHTML = `
+        <div class="wh-studio-grid">
+          <!-- COLUMNA EDITOR -->
+          <div class="wh-editor-col">
+            ${!webhookState.token ? `
+              <div class="notice notice-warn" style="margin-top:0;">
+                <span>${svgIcon("alertTriangle")}</span>
+                <div>
+                  <strong>Sin token de conexión:</strong> Puedes seguir usando el editor de plantillas y diseñar tu embed aquí, pero para enviar directo a Discord debes abrir esta página desde el comando <code>/panel</code> en tu servidor.
+                </div>
+              </div>
+            ` : webhookState.infoError ? `
+              <div class="notice notice-warn" style="margin-top:0;">
+                <span>${svgIcon("alertCircle")}</span>
+                <div>
+                  <strong>Error de conexión con la API:</strong> ${escapeHtml(webhookState.infoError)}
+                </div>
+              </div>
+            ` : ""}
+
+            <!-- Tarjeta 1: Destino (Canal y Webhook) -->
+            <div class="card">
+              <div class="card-header" style="margin-bottom:14px;padding-bottom:12px;">
+                <div class="card-title-group">
+                  <div class="card-kicker">Destino</div>
+                  <h2 class="card-title" style="font-size:18px;">Canal y Webhook</h2>
+                </div>
+              </div>
+              <div class="form-grid">
+                <div class="form-group">
+                  <label class="form-label" for="whChannelSelect">Canal de Discord</label>
+                  <select id="whChannelSelect" class="select" ${(!webhookState.connected || cats.length === 0) ? "disabled" : ""}>
+                    ${cats.length === 0
+                      ? `<option value="">${webhookState.loadingInfo ? "Cargando canales..." : "Sin canales disponibles"}</option>`
+                      : cats.map((cat) => `
+                          <optgroup label="${escapeHtml(cat.name)}">
+                            ${cat.channels.map((ch) => `
+                              <option value="${escapeHtml(ch.id)}" ${ch.id === webhookState.selectedChannelId ? "selected" : ""}># ${escapeHtml(ch.name)}</option>
+                            `).join("")}
+                          </optgroup>
+                        `).join("")
+                    }
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Webhook del canal</label>
+                  <div id="whSelectorSlot"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Tarjeta 2: Identidad y Perfiles rápidos -->
+            <div class="card">
+              <div class="card-header" style="margin-bottom:14px;padding-bottom:12px;">
+                <div class="card-title-group">
+                  <div class="card-kicker">Identidad</div>
+                  <h2 class="card-title" style="font-size:18px;">Nombre, Foto y Perfiles rápidos</h2>
+                </div>
+                <button type="button" class="btn btn-secondary btn-sm" id="btnWhSaveProfile">
+                  ${svgIcon("plus", "icon-sm")} Guardar perfil
+                </button>
+              </div>
+              <div class="form-grid">
+                <div class="form-group">
+                  <label class="form-label" for="whInputUsername">Nombre visible</label>
+                  <input type="text" id="whInputUsername" class="input" placeholder="Ej: Jardinera" value="${escapeHtml(f.username)}" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="whInputAvatar">URL de foto (Avatar)</label>
+                  <input type="url" id="whInputAvatar" class="input" placeholder="https://i.pinimg.com/..." value="${escapeHtml(f.avatar_url)}" />
+                </div>
+                <div class="form-group form-grid-full">
+                  <span class="form-label">Perfiles rápidos guardados</span>
+                  <div class="wh-profiles-row" id="whProfilesRow"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Tarjeta 3: Mensaje y Embed -->
+            <div class="card">
+              <div class="card-header" style="margin-bottom:14px;padding-bottom:12px;">
+                <div class="card-title-group">
+                  <div class="card-kicker">Contenido</div>
+                  <h2 class="card-title" style="font-size:18px;">Mensaje y Embed</h2>
+                </div>
+              </div>
+              <div class="form-grid">
+                <div class="form-group form-grid-full">
+                  <label class="form-label" for="whInputContent">
+                    <span>Texto normal</span>
+                    <span class="label-optional">Opcional (fuera del Embed)</span>
+                  </label>
+                  <textarea id="whInputContent" class="textarea" style="min-height:62px;" placeholder="Texto opcional arriba de la tarjeta del Embed...">${escapeHtml(f.content)}</textarea>
+                </div>
+
+                <div class="form-group form-grid-full">
+                  <label class="form-label" for="whInputTitle">Título del Embed</label>
+                  <input type="text" id="whInputTitle" class="input" placeholder="Ej: Bienvenidos a Jardinera" value="${escapeHtml(f.title)}" />
+                </div>
+
+                <div class="form-group form-grid-full">
+                  <label class="form-label" for="whInputDesc">Descripción</label>
+                  <div class="md-toolbar" id="whMdToolbar">
+                    <button type="button" class="md-btn" data-md-fmt="bold"><strong>Negrita</strong></button>
+                    <button type="button" class="md-btn" data-md-fmt="italic"><em>Cursiva</em></button>
+                    <button type="button" class="md-btn" data-md-fmt="code"><code>Código</code></button>
+                    <button type="button" class="md-btn" data-md-fmt="link">Enlace</button>
+                  </div>
+                  <textarea id="whInputDesc" class="textarea" style="min-height:96px;" placeholder="Escribe la descripción del Embed...">${escapeHtml(f.description)}</textarea>
+                </div>
+
+                <div class="form-group form-grid-full">
+                  <label class="form-label" for="whInputHex">Color de la barra del Embed</label>
+                  <div class="color-picker-row">
+                    <input type="color" id="whInputColor" class="color-input-native" value="${colorHex}" />
+                    <input type="text" id="whInputHex" class="input color-hex-input" value="${colorHex}" maxlength="7" />
+                  </div>
+                  <div class="color-swatches" id="whColorSwatches">
+                    ${DISCORD_COLOR_PRESETS.map((c) => `
+                      <button type="button" class="color-swatch" data-wh-color="${c}" style="background-color:${c};" title="${c}"></button>
+                    `).join("")}
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" for="whInputImage">Imagen grande (URL)</label>
+                  <input type="url" id="whInputImage" class="input" placeholder="https://..." value="${escapeHtml(f.image_url)}" />
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" for="whInputThumb">Miniatura / Thumbnail (URL)</label>
+                  <input type="url" id="whInputThumb" class="input" placeholder="https://..." value="${escapeHtml(f.thumbnail_url)}" />
+                </div>
+
+                <div class="form-group form-grid-full">
+                  <label class="form-label" for="whInputFooter">Footer</label>
+                  <input type="text" id="whInputFooter" class="input" placeholder="Texto pequeño al pie del Embed" value="${escapeHtml(f.footer_text)}" />
+                </div>
+
+                <div class="form-group form-grid-full perm-section">
+                  <div class="perm-section-header">
+                    <div class="perm-section-title">
+                      ${svgIcon("plus")}
+                      <span>Campos (Fields)</span>
+                    </div>
+                    <button type="button" class="btn btn-secondary btn-sm" id="btnWhAddField">
+                      ${svgIcon("plus", "icon-sm")} Añadir campo
+                    </button>
+                  </div>
+                  <div class="embed-fields-list" id="whFieldsList"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- COLUMNA VISTA PREVIA EN VIVO ESTILO DISCORD -->
+          <div class="wh-preview-col">
+            <div class="card" style="padding:18px 20px;">
+              <div class="card-kicker" style="margin-bottom:8px;">Vista previa en vivo de Discord</div>
+              <div class="discord-preview-stage" id="whLivePreviewStage"></div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      renderWebhookSelectorOnly();
+      renderWebhookProfilesOnly();
+      renderWebhookFieldsOnly();
+      renderWebhookLivePreview();
+      updateWebhookSendBar();
+
+      // Eventos de inputs del editor de Webhooks (actualización en tiempo real sin perder foco)
+      document.getElementById("whChannelSelect").addEventListener("change", (e) => {
+        webhookState.selectedChannelId = e.target.value;
+        webhookState.customUsernameEdited = false;
+        webhookState.customAvatarEdited = false;
+        fetchChannelWebhooks(webhookState.selectedChannelId);
+      });
+
+      document.getElementById("whInputUsername").addEventListener("input", (e) => {
+        webhookState.form.username = e.target.value;
+        webhookState.customUsernameEdited = true;
+        renderWebhookLivePreview();
+      });
+
+      document.getElementById("whInputAvatar").addEventListener("input", (e) => {
+        webhookState.form.avatar_url = e.target.value;
+        webhookState.customAvatarEdited = true;
+        renderWebhookLivePreview();
+      });
+
+      document.getElementById("btnWhSaveProfile").addEventListener("click", () => {
+        const name = String(webhookState.form.username || "").trim();
+        const avatar = String(webhookState.form.avatar_url || "").trim();
+        if (!name) {
+          showToast("Escribe un nombre visible antes de guardar el perfil", "error");
+          return;
+        }
+        const existingIdx = webhookState.profiles.findIndex((p) => p.name.toLowerCase() === name.toLowerCase());
+        if (existingIdx !== -1) {
+          webhookState.profiles[existingIdx] = { name, avatar_url: avatar };
+        } else {
+          webhookState.profiles.push({ name, avatar_url: avatar });
+        }
+        saveWebhookProfiles(webhookState.profiles);
+        renderWebhookProfilesOnly();
+        showToast(`Perfil "${name}" guardado`, "success");
+      });
+
+      document.getElementById("whInputContent").addEventListener("input", (e) => {
+        webhookState.form.content = e.target.value;
+        renderWebhookLivePreview();
+      });
+      document.getElementById("whInputTitle").addEventListener("input", (e) => {
+        webhookState.form.title = e.target.value;
+        renderWebhookLivePreview();
+      });
+
+      const descEl = document.getElementById("whInputDesc");
+      descEl.addEventListener("input", (e) => {
+        webhookState.form.description = e.target.value;
+        renderWebhookLivePreview();
+      });
+
+      document.getElementById("whMdToolbar").addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-md-fmt]");
+        if (!btn) return;
+        const fmt = btn.dataset.mdFmt;
+        if (fmt === "bold") wrapTextareaSelection(descEl, "**", "**", "texto");
+        else if (fmt === "italic") wrapTextareaSelection(descEl, "*", "*", "texto");
+        else if (fmt === "code") wrapTextareaSelection(descEl, "`", "`", "código");
+        else if (fmt === "link") wrapTextareaSelection(descEl, "[", "](https://)", "enlace");
+      });
+
+      const whColor = document.getElementById("whInputColor");
+      const whHex = document.getElementById("whInputHex");
+      const applyWhColor = (hex, syncHex = true) => {
+        webhookState.form.color = hex;
+        whColor.value = hex;
+        if (syncHex) whHex.value = hex;
+        renderWebhookLivePreview();
+      };
+      whColor.addEventListener("input", (e) => applyWhColor(e.target.value.toUpperCase(), true));
+      whHex.addEventListener("input", (e) => {
+        const raw = e.target.value.trim();
+        if (/^#?[0-9A-Fa-f]{6}$/.test(raw)) {
+          applyWhColor((raw.startsWith("#") ? raw : "#" + raw).toUpperCase(), false);
+        }
+      });
+      whHex.addEventListener("blur", () => {
+        whHex.value = normalizeHexColor(webhookState.form.color);
+      });
+      document.getElementById("whColorSwatches").addEventListener("click", (e) => {
+        const sw = e.target.closest("[data-wh-color]");
+        if (sw) applyWhColor(sw.dataset.whColor, true);
+      });
+
+      document.getElementById("whInputImage").addEventListener("input", (e) => {
+        webhookState.form.image_url = e.target.value;
+        renderWebhookLivePreview();
+      });
+      document.getElementById("whInputThumb").addEventListener("input", (e) => {
+        webhookState.form.thumbnail_url = e.target.value;
+        renderWebhookLivePreview();
+      });
+      document.getElementById("whInputFooter").addEventListener("input", (e) => {
+        webhookState.form.footer_text = e.target.value;
+        renderWebhookLivePreview();
+      });
+
+      document.getElementById("btnWhAddField").addEventListener("click", () => {
+        if (webhookState.form.fields.length >= 25) {
+          showToast("Discord permite un máximo de 25 campos por Embed", "error");
+          return;
+        }
+        webhookState.form.fields.push({ name: "", value: "", inline: false });
+        renderWebhookFieldsOnly();
+        renderWebhookLivePreview();
+      });
+    }
+
+    function initWebhooksModule() {
+      const params = new URLSearchParams(window.location.search);
+      const token = params.get("token");
+      const customApi = params.get("api");
+      if (customApi) webhookState.apiBase = customApi.replace(/\/+$/, "");
+
+      renderWebhooksStudio();
+      if (token) {
+        webhookState.token = token;
+        fetchBotInfo();
+      }
     }
 
     /* ==========================================================================
@@ -8049,6 +9655,7 @@
     function init() {
       bindGlobalEvents();
       renderAll();
+      initWebhooksModule();
 
       // Registro del Service Worker PWA (solo en http/https para evitar errores al abrir por file://)
       if ("serviceWorker" in navigator && /^https?:$/i.test(window.location.protocol)) {
