@@ -3476,6 +3476,89 @@
       color: var(--inspector-muted);
       font-weight: 500;
     }
+
+    /* Botones de Subir imagen / Recortar junto a campos de imagen */
+    .img-field-tools {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .img-tool-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(192, 132, 252, 0.26);
+      background: rgba(168, 85, 247, 0.1);
+      color: #e9d5ff;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 160ms ease, border-color 160ms ease, transform 140ms ease;
+    }
+    .img-tool-btn:hover {
+      background: rgba(168, 85, 247, 0.24);
+      border-color: var(--violet-light);
+      color: #fff;
+    }
+    .img-tool-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* Modal de Recorte Circular 1:1 */
+    .crop-stage-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      margin: 14px 0 18px;
+    }
+    .crop-canvas-shell {
+      position: relative;
+      width: min(300px, calc(100vw - 88px));
+      height: min(300px, calc(100vw - 88px));
+      border-radius: 16px;
+      overflow: hidden;
+      background: #0d0814;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.52);
+    }
+    .crop-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+      cursor: grab;
+      user-select: none;
+    }
+    .crop-canvas:active {
+      cursor: grabbing;
+    }
+    .crop-controls {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 13px;
+      border-radius: 12px;
+      background: var(--glass-surface);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .crop-zoom-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--inspector-label);
+      min-width: 44px;
+      font-family: var(--font-mono);
+    }
+    .crop-zoom-slider {
+      flex: 1;
+      accent-color: var(--violet-light);
+      cursor: pointer;
+    }
     .wh-profile-pill {
       display: inline-flex;
       align-items: center;
@@ -4014,7 +4097,9 @@
       undo: `<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11"/>`,
       search: `<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>`,
       copy: `<rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>`,
-      checkSquare: `<polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>`
+      checkSquare: `<polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>`,
+      upload: `<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>`,
+      crop: `<path d="M6.13 1L6 16a2 2 0 0 0 2 2h15"/><path d="M1 6.13L16 6a2 2 0 0 1 2 2v15"/>`
     };
 
     /** Separadores rápidos siempre visibles a un clic */
@@ -5004,9 +5089,9 @@
         issues.push({ severity: "error", message: "El nombre del servidor está vacío." });
       }
 
-      // 2. URL del ícono sospechosa
+      // 2. URL del ícono sospechosa (permite https://, http:// y data:image/ recortadas)
       const iconUrl = String(servidor?.icono_url || "").trim();
-      if (iconUrl) {
+      if (iconUrl && !/^data:image\//i.test(iconUrl)) {
         if (!/^https?:\/\//i.test(iconUrl)) {
           issues.push({
             severity: "warn",
@@ -5417,6 +5502,272 @@
       });
 
       renderBulkBody();
+    }
+
+    /**
+     * Modal de Recorte Circular 1:1 (táctil y fluido en celular y PC).
+     * Genera un Data URL comprimido 512x512 px y maneja errores CORS de URLs externas.
+     */
+    function openImageCropModal(imageSrc, { title = "Recortar imagen (1:1)", onConfirm } = {}) {
+      const src = String(imageSrc || "").trim();
+      if (!src) {
+        showToast("Pega una URL o sube una imagen primero", "error");
+        return;
+      }
+
+      const root = document.getElementById("modalRoot");
+      root.innerHTML = `
+        <div class="modal-backdrop" id="activeModalBackdrop">
+          <div class="modal-card modal-card-wide" role="dialog" aria-modal="true">
+            <div class="modal-header">
+              <div class="modal-icon-badge accent">${svgIcon("crop", "icon-lg")}</div>
+              <h3 class="modal-title">${escapeHtml(title)}</h3>
+            </div>
+            <p class="modal-desc" style="margin-bottom:8px;">
+              Arrastra la imagen para encuadrarla dentro de la guía circular y ajusta el zoom. Se guardará en <code>512×512</code> comprimido.
+            </p>
+
+            <div id="cropCorsNotice" style="display:none;margin-bottom:12px;">
+              <div class="notice notice-warn">
+                <span>${svgIcon("alertTriangle")}</span>
+                <div>
+                  <strong>Bloqueo CORS detectado:</strong> El servidor de esta URL externa no permite recortar la imagen directamente. Descárgala a tu dispositivo y súbela con el botón <strong>Subir imagen</strong>.
+                </div>
+              </div>
+            </div>
+
+            <div class="crop-stage-wrap" id="cropStageWrap">
+              <div class="crop-canvas-shell">
+                <canvas id="cropCanvas" class="crop-canvas" width="512" height="512"></canvas>
+              </div>
+              <div class="crop-controls">
+                <span class="crop-zoom-label" id="cropZoomReadout">1.00x</span>
+                <input type="range" id="cropZoomSlider" class="crop-zoom-slider" min="1" max="3.5" step="0.01" value="1" />
+                <button type="button" class="btn btn-secondary btn-sm" id="btnCropReset">${svgIcon("refresh", "icon-sm")} Restablecer</button>
+              </div>
+            </div>
+
+            <div class="modal-actions-row">
+              <button type="button" class="btn btn-ghost" id="btnCropCancel">Cancelar</button>
+              <button type="button" class="btn btn-primary" id="btnCropApply" disabled>${svgIcon("check", "icon-sm")} Aplicar recorte</button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const canvas = document.getElementById("cropCanvas");
+      const ctx = canvas.getContext("2d");
+      const zoomSlider = document.getElementById("cropZoomSlider");
+      const zoomReadout = document.getElementById("cropZoomReadout");
+      const applyBtn = document.getElementById("btnCropApply");
+      const corsNotice = document.getElementById("cropCorsNotice");
+      const stageWrap = document.getElementById("cropStageWrap");
+
+      const CANVAS_SIZE = 512;
+      let loadedImg = null;
+      let zoom = 1;
+      let offsetX = 0;
+      let offsetY = 0;
+      let dragging = false;
+      let lastClientX = 0;
+      let lastClientY = 0;
+
+      const showCorsWarning = () => {
+        if (corsNotice) corsNotice.style.display = "block";
+        if (stageWrap) stageWrap.style.display = "none";
+        if (applyBtn) applyBtn.disabled = true;
+      };
+
+      const clampOffsets = () => {
+        if (!loadedImg) return;
+        const baseScale = Math.max(CANVAS_SIZE / loadedImg.naturalWidth, CANVAS_SIZE / loadedImg.naturalHeight);
+        const scale = baseScale * zoom;
+        const maxX = Math.max(0, (loadedImg.naturalWidth * scale - CANVAS_SIZE) / 2);
+        const maxY = Math.max(0, (loadedImg.naturalHeight * scale - CANVAS_SIZE) / 2);
+        offsetX = Math.max(-maxX, Math.min(maxX, offsetX));
+        offsetY = Math.max(-maxY, Math.min(maxY, offsetY));
+      };
+
+      const drawCropCanvas = (includeGuide = true, targetCtx = ctx) => {
+        if (!loadedImg) return;
+        clampOffsets();
+        const baseScale = Math.max(CANVAS_SIZE / loadedImg.naturalWidth, CANVAS_SIZE / loadedImg.naturalHeight);
+        const scale = baseScale * zoom;
+        const drawW = loadedImg.naturalWidth * scale;
+        const drawH = loadedImg.naturalHeight * scale;
+        const x = (CANVAS_SIZE - drawW) / 2 + offsetX;
+        const y = (CANVAS_SIZE - drawH) / 2 + offsetY;
+
+        targetCtx.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+        targetCtx.fillStyle = "#0f0a17";
+        targetCtx.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+        targetCtx.imageSmoothingEnabled = true;
+        targetCtx.imageSmoothingQuality = "high";
+        targetCtx.drawImage(loadedImg, x, y, drawW, drawH);
+
+        if (includeGuide) {
+          // Máscara oscura semitransparente fuera del círculo 1:1
+          targetCtx.save();
+          targetCtx.beginPath();
+          targetCtx.rect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+          targetCtx.arc(CANVAS_SIZE / 2, CANVAS_SIZE / 2, CANVAS_SIZE / 2 - 4, 0, Math.PI * 2, true);
+          targetCtx.fillStyle = "rgba(10, 6, 18, 0.68)";
+          targetCtx.fill("evenodd");
+
+          // Guía circular nítida estilo ícono de Discord
+          targetCtx.beginPath();
+          targetCtx.arc(CANVAS_SIZE / 2, CANVAS_SIZE / 2, CANVAS_SIZE / 2 - 4, 0, Math.PI * 2);
+          targetCtx.strokeStyle = "rgba(192, 132, 252, 0.9)";
+          targetCtx.lineWidth = 4;
+          targetCtx.stroke();
+          targetCtx.restore();
+        }
+      };
+
+      const img = new Image();
+      if (!/^data:/i.test(src)) {
+        img.crossOrigin = "anonymous";
+      }
+      img.onload = () => {
+        loadedImg = img;
+        applyBtn.disabled = false;
+        drawCropCanvas(true);
+      };
+      img.onerror = () => {
+        if (!/^data:/i.test(src)) {
+          showCorsWarning();
+        } else {
+          showToast("No se pudo cargar la imagen seleccionada", "error");
+          closeModal();
+        }
+      };
+      img.src = src;
+
+      // Arrastre táctil y de mouse unificado con Pointer Events
+      canvas.addEventListener("pointerdown", (e) => {
+        if (!loadedImg) return;
+        dragging = true;
+        lastClientX = e.clientX;
+        lastClientY = e.clientY;
+        canvas.setPointerCapture?.(e.pointerId);
+      });
+
+      canvas.addEventListener("pointermove", (e) => {
+        if (!dragging || !loadedImg) return;
+        const rect = canvas.getBoundingClientRect();
+        const ratio = CANVAS_SIZE / (rect.width || 300);
+        offsetX += (e.clientX - lastClientX) * ratio;
+        offsetY += (e.clientY - lastClientY) * ratio;
+        lastClientX = e.clientX;
+        lastClientY = e.clientY;
+        drawCropCanvas(true);
+      });
+
+      const stopDrag = () => { dragging = false; };
+      canvas.addEventListener("pointerup", stopDrag);
+      canvas.addEventListener("pointercancel", stopDrag);
+
+      canvas.addEventListener("wheel", (e) => {
+        if (!loadedImg) return;
+        e.preventDefault();
+        const nextZoom = Math.max(1, Math.min(3.5, zoom + (e.deltaY < 0 ? 0.12 : -0.12)));
+        zoom = nextZoom;
+        zoomSlider.value = zoom.toFixed(2);
+        zoomReadout.textContent = `${zoom.toFixed(2)}x`;
+        drawCropCanvas(true);
+      }, { passive: false });
+
+      zoomSlider.addEventListener("input", (e) => {
+        zoom = Number.parseFloat(e.target.value) || 1;
+        zoomReadout.textContent = `${zoom.toFixed(2)}x`;
+        drawCropCanvas(true);
+      });
+
+      document.getElementById("btnCropReset").addEventListener("click", () => {
+        zoom = 1;
+        offsetX = 0;
+        offsetY = 0;
+        zoomSlider.value = "1";
+        zoomReadout.textContent = "1.00x";
+        drawCropCanvas(true);
+      });
+
+      document.getElementById("btnCropCancel").addEventListener("click", closeModal);
+      document.getElementById("activeModalBackdrop").addEventListener("click", (e) => {
+        if (e.target.id === "activeModalBackdrop") closeModal();
+      });
+
+      applyBtn.addEventListener("click", () => {
+        if (!loadedImg) return;
+        try {
+          const outCanvas = document.createElement("canvas");
+          outCanvas.width = CANVAS_SIZE;
+          outCanvas.height = CANVAS_SIZE;
+          const outCtx = outCanvas.getContext("2d");
+          drawCropCanvas(false, outCtx);
+
+          // Exportar comprimido (WebP 0.84 con respaldo JPEG 0.86 para no inflar el JSON)
+          let dataUrl = outCanvas.toDataURL("image/webp", 0.84);
+          if (!dataUrl || !dataUrl.startsWith("data:image/webp")) {
+            dataUrl = outCanvas.toDataURL("image/jpeg", 0.86);
+          }
+
+          closeModal();
+          onConfirm?.(dataUrl);
+          showToast("Imagen recortada (512×512) aplicada", "success");
+        } catch (err) {
+          showCorsWarning();
+        }
+      });
+    }
+
+    /** Monta los botones "Subir imagen" y "Recortar" junto a cualquier input de imagen */
+    function mountImageFieldTools(slotEl, inputEl, { title = "Recortar imagen (1:1)", onApply } = {}) {
+      if (!slotEl || !inputEl) return;
+      slotEl.innerHTML = `
+        <div class="img-field-tools">
+          <input type="file" accept="image/*" hidden data-img-file-input />
+          <button type="button" class="img-tool-btn" data-img-upload-btn>
+            ${svgIcon("upload", "icon-sm")}
+            <span>Subir imagen</span>
+          </button>
+          <button type="button" class="img-tool-btn" data-img-crop-btn>
+            ${svgIcon("crop", "icon-sm")}
+            <span>Recortar</span>
+          </button>
+        </div>
+      `;
+
+      const fileInput = slotEl.querySelector("[data-img-file-input]");
+      const uploadBtn = slotEl.querySelector("[data-img-upload-btn]");
+      const cropBtn = slotEl.querySelector("[data-img-crop-btn]");
+
+      const applyCroppedUrl = (dataUrl) => {
+        inputEl.value = dataUrl;
+        inputEl.dispatchEvent(new Event("input", { bubbles: true }));
+        onApply?.(dataUrl);
+      };
+
+      uploadBtn.addEventListener("click", () => {
+        fileInput.value = "";
+        fileInput.click();
+      });
+
+      fileInput.addEventListener("change", (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const dataUrl = String(ev.target.result || "");
+          openImageCropModal(dataUrl, { title, onConfirm: applyCroppedUrl });
+        };
+        reader.onerror = () => showToast("No se pudo leer la imagen seleccionada", "error");
+        reader.readAsDataURL(file);
+      });
+
+      cropBtn.addEventListener("click", () => {
+        openImageCropModal(inputEl.value, { title, onConfirm: applyCroppedUrl });
+      });
     }
 
     /**
@@ -6488,6 +6839,7 @@
                 placeholder="https://i.pinimg.com/..."
                 value="${escapeHtml(servidor.icono_url)}"
               />
+              <div id="serverIconToolsSlot"></div>
               <div class="notice notice-info">
                 <span>${svgIcon("info")}</span>
                 <div>
@@ -6551,10 +6903,14 @@
         renderPreview();
       });
 
-      document.getElementById("inputServerIcon").addEventListener("input", (e) => {
+      const serverIconInput = document.getElementById("inputServerIcon");
+      serverIconInput.addEventListener("input", (e) => {
         state.data.servidor.icono_url = e.target.value;
         updateIconPreview();
         renderPreview();
+      });
+      mountImageFieldTools(document.getElementById("serverIconToolsSlot"), serverIconInput, {
+        title: "Recortar ícono del servidor (1:1)"
       });
     }
 
@@ -9631,6 +9987,7 @@
                     <input type="url" id="whInputAvatar" class="input" placeholder="https://i.pinimg.com/..." value="${escapeHtml(f.avatar_url)}" />
                     <button type="button" class="input-clear-btn" data-wh-clear="avatar_url" title="Limpiar avatar">${svgIcon("x", "icon-sm")}</button>
                   </div>
+                  <div id="whAvatarToolsSlot"></div>
                   <div class="wh-recent-urls" id="whRecentAvatarsRow"></div>
                 </div>
                 <div class="form-group form-grid-full">
@@ -9692,6 +10049,7 @@
                     <input type="url" id="whInputImage" class="input" placeholder="https://..." value="${escapeHtml(f.image_url)}" />
                     <button type="button" class="input-clear-btn" data-wh-clear="image_url" title="Limpiar imagen">${svgIcon("x", "icon-sm")}</button>
                   </div>
+                  <div id="whImageToolsSlot"></div>
                   <div class="wh-recent-urls" id="whRecentImagesRow"></div>
                 </div>
 
@@ -9701,6 +10059,7 @@
                     <input type="url" id="whInputThumb" class="input" placeholder="https://..." value="${escapeHtml(f.thumbnail_url)}" />
                     <button type="button" class="input-clear-btn" data-wh-clear="thumbnail_url" title="Limpiar miniatura">${svgIcon("x", "icon-sm")}</button>
                   </div>
+                  <div id="whThumbToolsSlot"></div>
                   <div class="wh-recent-urls" id="whRecentThumbsRow"></div>
                 </div>
 
@@ -9773,6 +10132,17 @@
       document.getElementById("whInputThumb").addEventListener("change", (e) => {
         saveRecentUrl(WH_RECENT_IMAGES_KEY, e.target.value);
         renderRecentUrlChipsOnly();
+      });
+
+      // Herramientas de Subir imagen y Recortar 1:1 en Avatar, Imagen grande y Miniatura
+      mountImageFieldTools(document.getElementById("whAvatarToolsSlot"), document.getElementById("whInputAvatar"), {
+        title: "Recortar avatar del Webhook (1:1)"
+      });
+      mountImageFieldTools(document.getElementById("whImageToolsSlot"), document.getElementById("whInputImage"), {
+        title: "Recortar imagen del Embed (1:1)"
+      });
+      mountImageFieldTools(document.getElementById("whThumbToolsSlot"), document.getElementById("whInputThumb"), {
+        title: "Recortar miniatura del Embed (1:1)"
       });
 
       // Autocompletado de menciones (@ y #) en Texto normal y Descripción (scroll táctil seguro)
